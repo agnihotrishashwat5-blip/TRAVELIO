@@ -1,0 +1,6 @@
+Claude outputs/
+node_modules/
+.env
+.vscode/
+.DS_Store
+Thumbs.db

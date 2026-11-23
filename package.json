@@ -1,0 +1,20 @@
+{
+  "name": "travelio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Travel.io — AI itinerary planner (Mavi)",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "leaflet": "^1.9.4"
+  }
+}

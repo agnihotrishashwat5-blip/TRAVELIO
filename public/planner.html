@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Travel.io — Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Aldrich&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="css/planner.css">
+</head>
+<body>
+
+<header class="app-bar">
+    <div class="bar-left">
+        <a href="/" class="back">← Back</a>
+        <button class="ghost-btn" id="newTrip" type="button" title="Clear chat and itinerary">New trip</button>
+    </div>
+    <div class="logo">TRAVEL.IO</div>
+    <div class="bar-right">
+        <span class="mode-badge" id="modeBadge" hidden>Demo mode</span>
+        <div class="budget-pill" id="budgetPill">Budget: —</div>
+    </div>
+</header>
+
+<nav class="tabs" id="tabs">
+    <button type="button" data-tab="chat" class="active">Chat</button>
+    <button type="button" data-tab="itinerary">Itinerary</button>
+    <button type="button" data-tab="map">Map</button>
+</nav>
+
+<main class="workspace" id="workspace" data-active="chat">
+
+    <!-- Chat -->
+    <section class="panel" data-panel="chat">
+        <div class="panel-label">✦ Mavi — AI Travel Buddy</div>
+        <div class="chat-scroll" id="chat" aria-live="polite"></div>
+        <form class="input-row" id="chatForm" autocomplete="off">
+            <input type="text" id="inp" placeholder="Tell Mavi about your trip…" maxlength="2000">
+            <button class="send" id="btn" type="submit" aria-label="Send">➤</button>
+        </form>
+    </section>
+
+    <!-- Itinerary -->
+    <section class="panel" data-panel="itinerary">
+        <div class="panel-label">Active Itinerary</div>
+        <div class="timeline-scroll" id="timeline"></div>
+    </section>
+
+    <!-- Map -->
+    <section class="panel map-panel" data-panel="map">
+        <div id="map"></div>
+        <div class="map-fallback" id="mapFallback" hidden>Map couldn't load (offline or blocked).</div>
+        <div class="weather" id="weather" hidden></div>
+    </section>
+
+</main>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="js/planner.js"></script>
+</body>
+</html>

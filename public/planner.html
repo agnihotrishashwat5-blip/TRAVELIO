@@ -4,8 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Travel.io — Planner</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Aldrich&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="css/planner.css">
 </head>
@@ -14,12 +13,35 @@
 <header class="app-bar">
     <div class="bar-left">
         <a href="/" class="back">← Back</a>
-        <button class="ghost-btn" id="newTrip" type="button" title="Clear chat and itinerary">New trip</button>
+        <div class="trips-wrap">
+            <button class="ghost-btn" id="tripsBtn" type="button" title="Your saved trips">Trips <span class="trips-count" id="tripsCount" hidden></span> ▾</button>
+            <div class="trips-menu" id="tripsMenu" hidden></div>
+        </div>
+        <button class="ghost-btn" id="newTrip" type="button" title="Start a new trip; this one stays saved">+ New trip</button>
     </div>
     <div class="logo">TRAVEL.IO</div>
     <div class="bar-right">
         <span class="mode-badge" id="modeBadge" hidden>Demo mode</span>
-        <div class="budget-pill" id="budgetPill">Budget: —</div>
+        <div class="budget-wrap">
+            <button type="button" class="budget-pill" id="budgetPill" title="Click to change your budget" disabled>
+                <span id="budgetText">Budget: —</span>
+                <span class="pill-edit" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                </span>
+            </button>
+            <form class="budget-editor" id="budgetEditor" hidden autocomplete="off">
+                <label for="budgetInput">Total trip budget</label>
+                <div class="be-row">
+                    <span class="be-cur" id="budgetCur"></span>
+                    <input id="budgetInput" type="text" inputmode="decimal" placeholder="25,000">
+                </div>
+                <div class="be-err" id="budgetErr"></div>
+                <div class="be-actions">
+                    <button type="button" class="ghost-btn" id="budgetCancel">Cancel</button>
+                    <button type="submit" class="be-save">Save</button>
+                </div>
+            </form>
+        </div>
     </div>
 </header>
 
@@ -43,7 +65,14 @@
 
     <!-- Itinerary -->
     <section class="panel" data-panel="itinerary">
-        <div class="panel-label">Active Itinerary</div>
+        <div class="panel-label label-row">
+            <span>Active Itinerary</span>
+            <span class="rm-hint" id="rmHint" hidden>
+                <span class="hint-desk">Don't want a stop? Hover it and click</span>
+                <span class="hint-touch">Don't want a stop? Tap</span>
+                <span class="rm-hint-icon" aria-label="remove"></span>
+            </span>
+        </div>
         <div class="timeline-scroll" id="timeline"></div>
     </section>
 
@@ -52,6 +81,7 @@
         <div id="map"></div>
         <div class="map-fallback" id="mapFallback" hidden>Map couldn't load (offline or blocked).</div>
         <div class="weather" id="weather" hidden></div>
+        <div class="day-switch" id="daySwitch" hidden></div>
     </section>
 
 </main>

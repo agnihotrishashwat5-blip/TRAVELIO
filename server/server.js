@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { buildSystem } from './prompt.js';
 import { streamMock } from './mock.js';
 import { registerGeocode } from './geocode.js';
+import { registerFx } from './fx.js';
+import { registerRoute } from './route.js';
 import { PROVIDER, MODEL, streamReply, friendlyError } from './ai.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +31,8 @@ app.use(express.static(PUBLIC_DIR));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
 
 registerGeocode(app);
+registerFx(app);
+registerRoute(app);
 
 app.get('/api/health', (_req, res) => {
   res.json({ mode: PROVIDER === 'mock' ? 'mock' : 'live', provider: PROVIDER, model: MODEL });

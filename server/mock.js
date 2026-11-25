@@ -18,7 +18,7 @@ const MOCK_TRIP = {
   ]
 };
 
-const MOCK_TEXT = `Mock mode is on (no API key set), so here's a sample plan. Two days in Paris built around walkable neighbourhoods: Marais and a sunset Seine cruise on day one, Louvre and Montmartre on day two. Estimated total is about $512, leaving roughly $738 of your $1,250. Want me to add a Versailles day or swap the hotel for something cheaper?
+const MOCK_TEXT = `Mock mode is on (no API key set), so here's a sample plan. Two days in Paris built around walkable neighbourhoods: Marais and a sunset Seine cruise on day one, Louvre and Montmartre on day two. Want me to add a Versailles day or swap the hotel for something cheaper?
 
 <itinerary>
 ${JSON.stringify(MOCK_TRIP)}

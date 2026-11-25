@@ -13,7 +13,7 @@ const USER_AGENT = process.env.GEOCODER_USER_AGENT || 'Travelio/0.1 (student iti
 const EMAIL = process.env.GEOCODER_EMAIL || '';
 const MIN_GAP_MS = 1100;     // a bit over 1 req/s
 const MAX_PENDING = 60;      // refuse rather than build an endless queue
-const BOX_DEG = 0.4;         // search box around the trip centre (~40 km)
+const BOX_DEG = 0.4;         // default search box around the given point (~40 km)
 const MAX_CACHE = 5000;
 
 const cache = new Map();     // key -> { lat, lng, name } | null (null = looked up, not found)
@@ -56,11 +56,11 @@ function throttled(fn) {
     return run;
 }
 
-async function queryNominatim(q, lat, lng) {
+async function queryNominatim(q, lat, lng, box = BOX_DEG) {
     const p = new URLSearchParams({ q, format: 'jsonv2', limit: '1' });
     if (lat != null && lng != null) {
         // viewbox = left,top,right,bottom; bounded=1 keeps "Central Park" from matching another city
-        p.set('viewbox', [lng - BOX_DEG, lat + BOX_DEG, lng + BOX_DEG, lat - BOX_DEG].map(n => n.toFixed(4)).join(','));
+        p.set('viewbox', [lng - box, lat + box, lng + box, lat - box].map(n => n.toFixed(4)).join(','));
         p.set('bounded', '1');
     }
     if (EMAIL) p.set('email', EMAIL);
@@ -76,8 +76,8 @@ async function queryNominatim(q, lat, lng) {
     return Number.isFinite(out.lat) && Number.isFinite(out.lng) ? out : null;
 }
 
-const cacheKey = (q, lat, lng) =>
-    `${q.toLowerCase().replace(/\s+/g, ' ').trim()}|${lat != null ? lat.toFixed(1) : ''},${lng != null ? lng.toFixed(1) : ''}`;
+const cacheKey = (q, lat, lng, box) =>
+    `${q.toLowerCase().replace(/\s+/g, ' ').trim()}|${lat != null ? lat.toFixed(2) : ''},${lng != null ? lng.toFixed(2) : ''}|${box}`;
 
 const parseCoord = (v, lim) => {
     if (v === undefined || v === '') return null;
@@ -98,7 +98,9 @@ export function registerGeocode(app) {
             return res.status(400).json({ error: 'lat and lng must both be valid numbers, or both omitted' });
         }
 
-        const key = cacheKey(q, lat, lng);
+        const boxQ = Number(req.query.box);
+        const box = Number.isFinite(boxQ) && boxQ >= 0.02 && boxQ <= 0.5 ? boxQ : BOX_DEG;
+        const key = cacheKey(q, lat, lng, box);
         if (cache.has(key)) {
             const hit = cache.get(key);
             return res.json(hit ? { found: true, cached: true, ...hit } : { found: false, cached: true });
@@ -106,7 +108,7 @@ export function registerGeocode(app) {
 
         if (!inflight.has(key)) {
             if (pending >= MAX_PENDING) return res.status(503).json({ error: 'Geocoder busy, try again shortly' });
-            const p = throttled(() => queryNominatim(q, lat, lng))
+            const p = throttled(() => queryNominatim(q, lat, lng, box))
                 .then(hit => { cache.set(key, hit); saveSoon(); return hit; })
                 .finally(() => inflight.delete(key));
             inflight.set(key, p);

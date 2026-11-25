@@ -1,0 +1,40 @@
+/* ============================================================
+   Travel.io type system — one font per job.
+   Change a role here and the whole site (landing page + planner) follows.
+
+   Role        Font               Used for
+   brand       Syncopate Bold     the TRAVEL.IO logo
+   display     Gerbil             big headlines, section titles, trip names
+   sub         Deltha             small uppercase labels: eyebrows, panel titles, day headers
+   ui          BankGothic Md      buttons, chips, nav links, pills, times and prices
+   body        Exo 2 (variable)   paragraphs, chat messages, notes, inputs
+
+   Exo 2 is the fallback in every stack: it has ₹ and full punctuation, so any
+   character a display font lacks is drawn from Exo 2 instead of a system font.
+   ============================================================ */
+
+@font-face { font-family: 'Syncopate';  src: url('/FONTS/Syncopate-Bold.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Gerbil';     src: url('/FONTS/Gerbil.otf') format('opentype');        font-display: swap; }
+@font-face { font-family: 'Deltha';     src: url('/FONTS/Deltha.ttf') format('truetype');        font-display: swap; }
+@font-face { font-family: 'BankGothic'; src: url('/FONTS/BankGothic-Md-BT.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Exo 2';      src: url('/FONTS/Exo2-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+
+/* The other fonts you supplied, declared so they can be swapped into a role above */
+@font-face { font-family: 'Kilsonburg';        src: url('/FONTS/Kilsonburg.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'Gladiel';           src: url('/FONTS/Gladiel-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Carla Sans';        src: url('/FONTS/CarlaSans-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Fourth Avenue';     src: url('/FONTS/TheFourthAvenueSans.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'Havana Sunset';     src: url('/FONTS/HavanaSunsetSansFilled.ttf') format('truetype'); font-display: swap; }
+
+:root {
+    --font-brand:   'Syncopate', 'Exo 2', sans-serif;
+    --font-display: 'Gerbil', 'Exo 2', sans-serif;
+    --font-sub:     'Deltha', 'Exo 2', sans-serif;
+    --font-ui:      'BankGothic', 'Exo 2', sans-serif;
+    --font-body:    'Exo 2', system-ui, sans-serif;
+}
+
+/* Sensible defaults for plain elements; components set their own role on top of these. */
+html, body, input, textarea, select { font-family: var(--font-body); }
+button { font-family: var(--font-ui); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; }

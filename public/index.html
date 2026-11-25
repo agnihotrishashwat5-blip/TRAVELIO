@@ -4,19 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Travel.io - Plan Less, Explore More</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
-
-        @font-face {
-            font-family: 'ac6';
-            src: url('/FONTS/carlasansbold.ttf') format('truetype');
-        }
-
-        @font-face {
-            font-family: 'Aldrich-Regular';
-            src: url('/FONTS/Aldrich-Regular.ttf') format('truetype');
-        }
-
         :root {
             --bg-color: #05050a;
             --text-main: #ffffff;
@@ -31,12 +20,11 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-body);
         }
 
         body {
             background-color: var(--bg-color);
-            background-image: url('./travel.png');
             background-size: cover;
             background-position: center top;
             background-attachment: fixed;
@@ -46,8 +34,8 @@
 
         /* --- NAVBAR --- */
         .navbar {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
             padding: 1.5rem 4rem;
             position: fixed;
@@ -65,16 +53,20 @@
             gap: 2rem;
         }
 
-        .nav-links a {
-            color: var(--text-muted);
+        /* Nav links: 25% larger (0.9rem -> 1.125rem), semibold, with a faint glow that strengthens on hover */
+        .nav-links a, .nav-about {
+            color: rgba(225, 220, 245, 0.82);
             text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 400;
-            transition: color 0.3s ease;
+            font-size: 1.125rem;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(191, 122, 255, 0.35);
+            transition: color 0.3s ease, text-shadow 0.3s ease;
         }
 
-        .nav-links a:hover {
+        .nav-links a:hover, .nav-links a:focus-visible,
+        .nav-about:hover, .nav-about:focus-visible, .nav-about[aria-expanded="true"] {
             color: var(--text-main);
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.45), 0 0 18px rgba(191, 122, 255, 0.6);
         }
 
         .logo {
@@ -84,6 +76,54 @@
             color: var(--text-main);
             text-transform: uppercase;
         }
+
+        .nav-about {
+            background: none; border: none; cursor: pointer; padding: 0;
+            font-family: inherit;
+            display: inline-flex; align-items: center; gap: 0.35rem;
+        }
+        .nav-about .caret { font-size: 0.8rem; transition: transform 0.25s ease; }
+        .nav-about[aria-expanded="true"] .caret { transform: rotate(180deg); }
+
+        /* ---- Glass About dropdown ---- */
+        .about-panel {
+            position: fixed; top: 84px; left: 4rem; z-index: 200; width: 440px; max-width: calc(100vw - 2rem);
+            padding: 1.6rem; border-radius: 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 100%);
+            backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset, 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 50px rgba(107, 33, 212, 0.18);
+            transform-origin: top left; animation: about-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .about-panel[hidden] { display: none; }
+        .about-panel::before {   /* top highlight edge, like the glass cards */
+            content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        }
+        @keyframes about-in { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
+        .about-eyebrow { font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #c4b5fd; margin-bottom: 0.6rem; }
+        .about-panel h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.35; margin-bottom: 0.6rem; }
+        .about-lead { font-size: 0.88rem; line-height: 1.6; color: rgba(220, 215, 240, 0.8); margin-bottom: 1.2rem; }
+        .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-bottom: 1.2rem; }
+        .about-item {
+            display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem; border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .about-item b { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.15rem; }
+        .about-item span:not(.about-icon) { display: block; font-size: 0.75rem; line-height: 1.45; color: var(--text-muted); }
+        .about-icon {
+            flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(157, 63, 255, 0.3), rgba(76, 29, 149, 0.25)); border: 1px solid rgba(157, 63, 255, 0.35);
+            font-size: 0.85rem;
+        }
+        .about-cta {
+            display: block; text-align: center; padding: 0.75rem; border-radius: 100px; text-decoration: none; color: #fff;
+            font-size: 0.88rem; font-weight: 600; letter-spacing: 0.02em;
+            background: linear-gradient(135deg, #9d3fff 0%, #6b21d4 50%, #3d0f8a 100%);
+            box-shadow: 0 4px 15px rgba(107, 33, 212, 0.4); transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+        .about-cta:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(107, 33, 212, 0.55); }
+        @media (prefers-reduced-motion: reduce) { .about-panel { animation: none; } }
 
         .nav-btn {
             background: rgba(255, 255, 255, 0.05);
@@ -100,319 +140,329 @@
             background: rgba(255, 255, 255, 0.1);
         }
 
-        /* --- HERO SECTION --- */
+        /* --- HERO: headline + prompt chips on the left, destination cards on the right --- */
         .hero {
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 0 2rem;
-            position: relative;
+            position: relative; overflow: hidden; isolation: isolate;
+            min-height: 100vh; padding: 120px 4rem 4rem;
+            display: flex; align-items: center;
+            background: #07060d;
+        }
+        .hero-glow { position: absolute; border-radius: 50%; filter: blur(90px); z-index: -1; pointer-events: none; }
+        .hero-glow.g1 { width: 420px; height: 420px; top: -80px; right: 8%; background: rgba(45, 212, 191, 0.16); }
+        .hero-glow.g2 { width: 520px; height: 520px; bottom: -160px; left: -120px; background: rgba(124, 58, 237, 0.18); }
+        .hero-glow.g3 { width: 360px; height: 360px; bottom: 10%; right: -80px; background: rgba(236, 72, 153, 0.12); }
+        .hero-inner {
+            width: 100%; max-width: 1280px; margin: 0 auto;
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3.5rem; align-items: center;
         }
 
-        .eyebrow {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 1rem;
-            letter-spacing: 1px;
-            text-transform: uppercase;
+        .hero-left h1 {
+            font-size: clamp(2rem, 2.9vw, 2.75rem); font-weight: 600; line-height: 1.18; letter-spacing: -0.02em;
+            margin-bottom: 1.2rem;
+        }
+        .hero-sub { font-size: 1.05rem; line-height: 1.65; color: var(--text-muted); max-width: 30rem; margin-bottom: 2rem; }
+
+        .prompt-chips { display: flex; flex-direction: column; gap: 0.75rem; max-width: 24rem; margin-bottom: 2.5rem; }
+        .pchip {
+            position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: 0.8rem 1.1rem 0.8rem 1.2rem; border-radius: 14px; text-decoration: none; color: var(--text-main);
+            font-size: 0.98rem;
+            background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(255, 255, 255, 0.03) 45%);
+            border: 1px solid rgba(255, 255, 255, 0.10); border-left: 3px solid var(--c);
+            box-shadow: -6px 0 18px -8px var(--c);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .pchip .arrow { color: var(--c); font-size: 1rem; transition: transform 0.25s ease; }
+        .pchip:hover, .pchip:focus-visible {
+            transform: translateX(4px); border-color: color-mix(in srgb, var(--c) 55%, transparent);
+            box-shadow: -6px 0 26px -6px var(--c), 0 0 22px -10px var(--c);
+        }
+        .pchip:hover .arrow { transform: translate(2px, -2px); }
+
+        /* "Awaiting scroll" cue: a glowing pill with a mouse whose wheel keeps rolling down */
+        .scroll-cue {
+            position: relative; display: inline-flex; align-items: center; gap: 0.8rem; cursor: pointer;
+            padding: 0.75rem 1.4rem 0.75rem 1.1rem; border-radius: 100px; color: var(--text-main);
+            font: inherit; font-size: 1rem; font-weight: 600;
+            background: rgba(10, 8, 20, 0.7);
+            border: 1.5px solid transparent;
+            background-image: linear-gradient(rgba(10, 8, 20, 0.92), rgba(10, 8, 20, 0.92)), linear-gradient(135deg, #ec4899, #a855f7 50%, #2dd4bf);
+            background-origin: border-box; background-clip: padding-box, border-box;
+            box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+            animation: cue-breathe 2.4s ease-in-out infinite;
+            transition: opacity 0.4s ease, transform 0.25s ease;
+        }
+        .scroll-cue:hover { transform: translateY(-2px); }
+        .scroll-cue.gone { opacity: 0; pointer-events: none; }
+        .scroll-cue .mouse {
+            width: 18px; height: 28px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.85);
+            position: relative; flex-shrink: 0;
+        }
+        .scroll-cue .wheel {
+            position: absolute; left: 50%; top: 5px; width: 3px; height: 6px; margin-left: -1.5px; border-radius: 2px;
+            background: #fff; animation: cue-wheel 1.6s ease-in-out infinite;
+        }
+        .scroll-cue .chev { font-size: 0.85rem; color: #c4b5fd; animation: cue-bob 1.6s ease-in-out infinite; }
+        @keyframes cue-wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(9px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
+        @keyframes cue-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+        @keyframes cue-breathe {
+            0%, 100% { box-shadow: 0 0 14px rgba(168, 85, 247, 0.30); }
+            50% { box-shadow: 0 0 26px rgba(236, 72, 153, 0.40), 0 0 40px rgba(45, 212, 191, 0.18); }
         }
 
-        .hero h1 {
-            font-family: 'ac6', sans-serif;
-            font-size: 5rem;
-            font-weight: 800;
-            letter-spacing: 0.4em; /* Wide spacing matching mockup */
-            margin-bottom: 1rem;
-            margin-right: -0.4em; /* Offset for center alignment with tracking */
-            background: linear-gradient(180deg, #ffffff, #a0a0b5);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-shadow: 0px 4px 20px rgba(255, 255, 255, 0.1);
+        /* Destination gallery */
+        .gallery { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.45fr 1fr; gap: 1.1rem; aspect-ratio: 1.25; }
+        .dcard {
+            --g: #a855f7;
+            position: relative; overflow: hidden; border-radius: 22px; text-decoration: none; color: #fff;
+            background-color: #1a1530; background-size: cover; background-position: center;
+            border: 1.5px solid color-mix(in srgb, var(--g) 60%, transparent);
+            box-shadow: 0 0 28px -6px color-mix(in srgb, var(--g) 70%, transparent), 0 18px 40px rgba(0, 0, 0, 0.45);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, opacity 0.3s ease;
+        }
+        .dcard::after {  /* darken the bottom so the labels stay readable */
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(180deg, transparent 45%, rgba(5, 4, 12, 0.75));
+        }
+        .dcard:hover { transform: translateY(-4px); box-shadow: 0 0 40px -4px color-mix(in srgb, var(--g) 80%, transparent), 0 22px 48px rgba(0, 0, 0, 0.5); }
+        .dcard.big { grid-column: 1 / -1; grid-row: 1; }
+        .dcard.slot-a { grid-column: 1; grid-row: 2; }
+        .dcard.slot-b { grid-column: 2; grid-row: 2; }
+        .dcard.swap { opacity: 0; transform: scale(0.97); }
+        .dcard .d-label { position: absolute; left: 1.1rem; bottom: 1rem; right: 1rem; z-index: 1; }
+        .dcard .d-title { font-size: 1.55rem; font-weight: 600; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); margin-bottom: 0.4rem; }
+        .dcard.big .d-title { font-size: 1.9rem; }
+        .dcard.big .d-label { left: 2rem; right: calc(34% + 2.4rem); }   /* keep the title clear of the mini-map panel */
+        .dcard .d-pill {
+            display: inline-block; padding: 0.3rem 0.75rem; border-radius: 100px; font-size: 0.78rem;
+            background: rgba(10, 8, 20, 0.55); border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .dcard .d-badge {
+            position: absolute; top: 0.8rem; right: 0.8rem; z-index: 1; padding: 0.25rem 0.6rem; border-radius: 100px; font-size: 0.72rem;
+            background: rgba(10, 8, 20, 0.55); border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .dcard.big .d-badge { display: none; }
+        .d-panel {
+            position: absolute; top: 1.2rem; right: 1.2rem; z-index: 1; width: 34%; min-width: 150px; padding: 0.75rem;
+            border-radius: 16px; display: none;
+            background: rgba(20, 16, 36, 0.45); border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+        }
+        .dcard.big .d-panel { display: block; }
+        .d-panel b { display: block; font-size: 0.82rem; font-weight: 600; }
+        .d-panel span { display: block; font-size: 0.78rem; color: rgba(230, 225, 250, 0.85); margin-bottom: 0.55rem; }
+        .d-panel svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+        .gal-arrow {
+            position: absolute; top: calc(29% - 20px); z-index: 3; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            color: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
+            background: rgba(20, 16, 36, 0.6); border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+        .gal-arrow:hover { background: rgba(60, 40, 100, 0.7); box-shadow: 0 0 16px rgba(168, 85, 247, 0.5); }
+        .gal-arrow.prev { left: -20px; }
+        .gal-arrow.next { right: -20px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scroll-cue, .scroll-cue .wheel, .scroll-cue .chev { animation: none; }
         }
 
-        .hero h2 {
-            font-family: 'Aldrich-Regular', sans-serif;
-            font-size: 1.5rem;
-            font-weight: 400;
-            letter-spacing: 4px;
-            color: var(--text-main);
-            text-transform: uppercase;
-            margin-bottom: 2rem;
+        /* ================= Shared story styles (pages 2 and 3) ================= */
+        .eyebrow-s { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: #c4b5fd; margin-bottom: 1rem; }
+        .story-title {
+            font-size: clamp(3rem, 6.5vw, 5.6rem); font-weight: 300; line-height: 1; letter-spacing: -0.03em;
+            margin-bottom: 1.2rem; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
+        }
+        .story-rule { width: 64%; height: 1px; border: 0; background: linear-gradient(90deg, rgba(255,255,255,0.6), transparent); margin: 0 0 1.4rem; }
+        .story-body { font-size: 1.05rem; line-height: 1.75; color: rgba(232, 228, 248, 0.86); margin-bottom: 1.4rem; }
+        .story-link {
+            display: inline-flex; align-items: center; gap: 0.7rem; color: #fff; text-decoration: none; font-weight: 600;
+            font-size: 0.98rem; transition: gap 0.25s ease, text-shadow 0.25s ease;
+        }
+        .story-link::before { content: ''; width: 28px; height: 1.5px; background: currentColor; transition: width 0.25s ease; }
+        .story-link:hover { gap: 1rem; text-shadow: 0 0 14px rgba(191, 122, 255, 0.7); }
+        .story-link:hover::before { width: 40px; }
+
+        /* Reveal: children of .reveal rise and fade in one after another when scrolled into view */
+        .reveal > * { opacity: 0; transform: translateY(36px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .reveal.in > * { opacity: 1; transform: none; }
+        .reveal.in > *:nth-child(2) { transition-delay: 0.08s; }
+        .reveal.in > *:nth-child(3) { transition-delay: 0.16s; }
+        .reveal.in > *:nth-child(4) { transition-delay: 0.24s; }
+        .reveal.in > *:nth-child(5) { transition-delay: 0.32s; }
+        .reveal.in > *:nth-child(6) { transition-delay: 0.40s; }
+        .reveal.in > *:nth-child(7) { transition-delay: 0.48s; }
+
+        /* ================= Page 2: travel by vibe ================= */
+        .vibes-intro { position: relative; padding: 9rem 2rem 6rem; text-align: center; background: #07060d; overflow: hidden; isolation: isolate; }
+        .vibes-intro h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 1.2rem; }
+        .vibes-intro h2 em { font-style: normal; background: linear-gradient(90deg, #f0abfc, #a78bfa, #5eead4); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .vibes-intro p { max-width: 40rem; margin: 0 auto 2.2rem; color: var(--text-muted); font-size: 1.08rem; line-height: 1.7; }
+        .vibe-jumps { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
+        .vibe-jumps a {
+            padding: 0.55rem 1.1rem; border-radius: 100px; text-decoration: none; color: #fff; font-size: 0.92rem;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+            box-shadow: 0 0 16px -6px var(--c); transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+        .vibe-jumps a:hover { background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: 0 0 22px -4px var(--c); }
+
+        .scene {
+            position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; isolation: isolate;
+            padding: 7rem 7vw; background: #07060d;
+        }
+        .scene[data-side="right"] { justify-content: flex-end; }
+        .scene-bg {
+            position: absolute; inset: -14% 0; z-index: -3; background-size: cover; background-position: center;
+            background-color: #15122a; will-change: transform;
+        }
+        .scene-shade { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+        .scene[data-side="left"] .scene-shade {
+            background: linear-gradient(180deg, #07060d 0%, transparent 18%, transparent 82%, #07060d 100%),
+                        linear-gradient(90deg, rgba(7, 6, 13, 0.92) 0%, rgba(7, 6, 13, 0.7) 38%, rgba(7, 6, 13, 0.08) 72%);
+        }
+        .scene[data-side="right"] .scene-shade {
+            background: linear-gradient(180deg, #07060d 0%, transparent 18%, transparent 82%, #07060d 100%),
+                        linear-gradient(270deg, rgba(7, 6, 13, 0.92) 0%, rgba(7, 6, 13, 0.7) 38%, rgba(7, 6, 13, 0.08) 72%);
+        }
+        .scene-num {
+            position: absolute; bottom: 4rem; z-index: -1; font-size: clamp(8rem, 18vw, 16rem); font-weight: 800; line-height: 1;
+            color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22); pointer-events: none;
+        }
+        .scene[data-side="left"] .scene-num { right: 6vw; }
+        .scene[data-side="right"] .scene-num { left: 6vw; }
+        .scene-text { max-width: 32rem; }
+        .scene-perks { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin-bottom: 1.2rem; }
+        .scene-perks li {
+            padding: 0.35rem 0.8rem; border-radius: 100px; font-size: 0.82rem;
+            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .scene-places { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.6rem; letter-spacing: 0.02em; }
+        .scene-places b { color: #fff; font-weight: 600; }
+
+        /* ================= Page 3: how Travel.io works ================= */
+        .engine { position: relative; padding: 8rem 7vw 6rem; background: #07060d; overflow: hidden; isolation: isolate; }
+        .engine-head { text-align: center; margin-bottom: 5rem; }
+        .engine-head h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; }
+        .feature-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center;
+            max-width: 1200px; margin: 0 auto 8rem;
+        }
+        .feature-row[data-side="right"] .feature-visual { order: 2; }
+        .feature-visual { position: relative; display: flex; justify-content: center; isolation: isolate; }
+        .feature-visual::before {   /* soft colour pool under each mock-up */
+            content: ''; position: absolute; inset: 10%; border-radius: 50%; filter: blur(70px); z-index: -1;
+            background: var(--pool, rgba(124, 58, 237, 0.35));
+        }
+        .mock {
+            width: 100%; max-width: 440px; padding: 1.3rem; border-radius: 22px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        }
+        .mock-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; }
+        .mock-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+        .m-bub { padding: 0.7rem 0.9rem; border-radius: 14px; font-size: 0.86rem; line-height: 1.55; margin-bottom: 0.6rem; max-width: 88%; }
+        .m-bub.me { margin-left: auto; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); }
+        .m-bub.ai { background: rgba(157, 63, 255, 0.16); border: 1px solid rgba(157, 63, 255, 0.35); color: #ebe3ff; }
+        .m-bub small { display: block; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: #b388ff; margin-bottom: 0.2rem; }
+        .m-rows { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .m-row {
+            display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid var(--c, #9d3fff);
+        }
+        .m-row span:last-child { color: #c4b5fd; white-space: nowrap; }
+        .m-map svg { display: block; width: 100%; height: auto; border-radius: 14px; }
+        .m-days { display: flex; gap: 0.4rem; margin-top: 0.8rem; }
+        .m-days span { padding: 0.3rem 0.7rem; border-radius: 100px; font-size: 0.75rem; color: var(--text-muted); background: rgba(255, 255, 255, 0.05); }
+        .m-days span.on { color: #fff; background: rgba(255, 255, 255, 0.14); }
+        .route-draw { stroke-dasharray: 600; stroke-dashoffset: 600; transition: stroke-dashoffset 2.2s ease 0.3s; }
+        .in .route-draw { stroke-dashoffset: 0; }
+        .m-pill {
+            display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem;
+            background: rgba(157, 63, 255, 0.18); border: 1px solid rgba(157, 63, 255, 0.4); margin-bottom: 1rem;
+        }
+        .m-pill i { font-style: normal; width: 16px; height: 16px; border-radius: 4px; background: #fff; color: #0a0614; font-size: 0.6rem; display: inline-flex; align-items: center; justify-content: center; }
+        .m-totals { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.5rem; }
+        .m-bar { height: 7px; border-radius: 7px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 1rem; }
+        .m-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #9d3fff, #c084fc); transition: width 1.6s ease 0.4s; }
+        .in .m-bar span { width: 64%; }
+        .engine-cta { text-align: center; padding: 2rem 0 1rem; }
+        .engine-cta h3 { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 300; margin-bottom: 1.6rem; }
+        .credits { text-align: center; font-size: 0.72rem; color: rgba(160, 160, 181, 0.6); padding: 2rem 1rem 2.5rem; background: #07060d; }
+
+        @media (max-width: 900px) {
+            .scene, .scene[data-side="right"] { justify-content: flex-start; padding: 6rem 1.5rem; }
+            .scene[data-side] .scene-shade { background: linear-gradient(180deg, #07060d 0%, rgba(7, 6, 13, 0.55) 30%, rgba(7, 6, 13, 0.85) 100%); }
+            .scene-num { display: none; }
+            .feature-row { grid-template-columns: 1fr; gap: 2.5rem; margin-bottom: 5rem; }
+            .feature-row[data-side="right"] .feature-visual { order: 0; }
+            .engine { padding: 6rem 1.5rem 4rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .reveal > * { opacity: 1; transform: none; transition: none; }
+            .route-draw { stroke-dashoffset: 0; transition: none; }
+            .m-bar span { width: 64%; transition: none; }
         }
 
-  .hero .desc {
-    font-family: 'ac6', sans-serif; /* Add this line */
-    font-size: 1rem;
-    color: var(--text-muted);
-    margin-bottom: 3rem;
-}
-/* ============================================
-   PREMIUM CTA BUTTON
-   ============================================ */
-.cta-btn {
-font-family: 'ac6', sans-serif;
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 1rem 2.2rem;
-    border-radius: 100px;
-    font-weight: 700;
-    font-size: 1rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: #fff;
-    z-index: 10;
-    overflow: hidden;
 
-    /* Layered gradient background */
-    background: linear-gradient(
-        135deg,
-        #9d3fff 0%,
-        #6b21d4 50%,
-        #3d0f8a 100%
-    );
+        /* ================= Type hierarchy (fonts.css defines the roles) ================= */
+        .logo { font-family: var(--font-brand); font-weight: 700; letter-spacing: 0.12em; }
+        /* Display: headlines and titles */
+        .hero-left h1, .vibes-intro h2, .engine-head h2, .engine-cta h3, .story-title,
+        .dcard .d-title, .about-panel h3 { font-family: var(--font-display); font-weight: 400; }
+        /* Main heading: the product name + tagline; Mavi's line sits under it as a smaller kicker */
+        .hero-title { margin-bottom: 1.1rem; }
+        .ht-brand {
+            display: block; font-family: var(--font-brand); font-weight: 700; text-transform: uppercase;
+            font-size: clamp(2.4rem, 4.4vw, 4.2rem); letter-spacing: 0.06em; line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 30%, #c4b5fd); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(168, 85, 247, 0.25);
+        }
+        .ht-tag {
+            display: block; margin-top: 0.6rem; font-family: var(--font-display); font-weight: 400;
+            font-size: clamp(1.5rem, 2.3vw, 2.15rem); line-height: 1.2;
+            background: linear-gradient(90deg, #f0abfc, #a78bfa 50%, #5eead4); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-kicker {
+            font-family: var(--font-display); font-size: clamp(1.05rem, 1.4vw, 1.3rem); line-height: 1.45;
+            color: rgba(240, 236, 255, 0.92); margin-bottom: 1rem;
+        }
+        .dcard.big .d-title { font-size: 1.65rem; }
+        .story-title { letter-spacing: -0.01em; }
+        /* Sub-headings: small uppercase labels */
+        .eyebrow-s, .about-eyebrow, .mock-head, .m-bub small { font-family: var(--font-sub); letter-spacing: 0.14em; }
+        .about-item b { font-family: var(--font-sub); font-weight: 400; letter-spacing: 0.06em; font-size: 0.82rem; }
+        /* UI: buttons, chips, links, pills, figures */
+        .nav-links a, .nav-about, .scroll-cue, .story-link, .vibe-jumps a, .about-cta,
+        .scene-perks li, .scene-places, .d-pill, .d-badge, .gal-arrow, .m-days span, .m-pill, .m-totals,
+        .m-row span:last-child { font-family: var(--font-ui); font-weight: 400; }
+        .nav-links a, .nav-about { font-size: 1rem; letter-spacing: 0.06em; }
+        .pchip { font-family: var(--font-body); font-weight: 500; font-size: 0.98rem; letter-spacing: 0.01em; }   /* prompts are sentences: body font reads best */
+        .scroll-cue, .about-cta, .story-link { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; }
+        .scene-places b { font-weight: 400; }
+        /* Body: everything else (paragraphs, chat text, notes) */
+        .hero-sub, .story-body, .vibes-intro p, .about-lead, .about-item span, .m-bub, .m-row span:first-child, .credits { font-family: var(--font-body); }
 
-    /* Multi-layer shadow for depth */
-    box-shadow:
-        0 0 0 1px rgba(157, 63, 255, 0.3),
-        0 4px 15px rgba(107, 33, 212, 0.4),
-        0 8px 40px rgba(107, 33, 212, 0.25),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-
-    transition:
-        transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-        box-shadow 0.35s ease,
-        letter-spacing 0.35s ease;
-
-    cursor: pointer;
-    isolation: isolate;
-}
-
-/* Sheen sweep effect */
-.cta-btn::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        110deg,
-        transparent 25%,
-        rgba(255, 255, 255, 0.12) 50%,
-        transparent 75%
-    );
-    background-size: 200% 100%;
-    background-position: 200% center;
-    border-radius: inherit;
-    transition: background-position 0.6s ease;
-    z-index: -1;
-}
-
-/* Glow pulse ring */
-.cta-btn::after {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    background: linear-gradient(135deg, #bf7aff, #6b21d4, #3d0f8a);
-    z-index: -2;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-    filter: blur(8px);
-}
-
-.cta-btn:hover {
-    transform: translateY(-3px) scale(1.02);
-    letter-spacing: 0.06em;
-
-    box-shadow:
-        0 0 0 1px rgba(191, 122, 255, 0.5),
-        0 6px 20px rgba(107, 33, 212, 0.5),
-        0 12px 60px rgba(107, 33, 212, 0.35),
-        0 0 80px rgba(157, 63, 255, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.cta-btn:hover::before {
-    background-position: -200% center;
-}
-
-.cta-btn:hover::after {
-    opacity: 1;
-}
-
-.cta-btn:active {
-    transform: translateY(-1px) scale(0.99);
-    transition-duration: 0.1s;
-}
-
-/* Icon inside button */
-.cta-btn svg,
-.cta-btn i {
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-    flex-shrink: 0;
-}
-
-.cta-btn:hover svg,
-.cta-btn:hover i {
-    transform: translateX(3px);
-}
-
-
-
-        /* --- FEATURES / SECTIONS --- */
-        .features-section {
-            padding: 6rem 4rem;
-            background: linear-gradient(180deg, transparent, #05050a 20%);
+        /* Short laptop screens (e.g. 1280×720): tighten the hero so the scroll button stays on screen */
+        @media (max-height: 820px) and (min-width: 1001px) {
+            .hero { padding-top: 96px; padding-bottom: 1.5rem; }
+            .ht-brand { font-size: clamp(2.2rem, 3.6vw, 3.3rem); }
+            .ht-tag { margin-top: 0.35rem; font-size: clamp(1.35rem, 2vw, 1.8rem); }
+            .hero-title { margin-bottom: 0.7rem; }
+            .hero-kicker { margin-bottom: 0.6rem; }
+            .hero-sub { margin-bottom: 1.1rem; font-size: 0.98rem; line-height: 1.55; }
+            .prompt-chips { gap: 0.5rem; margin-bottom: 1.3rem; }
+            .pchip { padding: 0.6rem 1rem 0.6rem 1.1rem; }
         }
 
-        .section-title {
-                font-family: 'Aldrich-Regular', sans-serif;
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 4rem;
-            letter-spacing: 2px;
+        @media (max-width: 1000px) {
+            .hero-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+            .prompt-chips { max-width: none; }
         }
-
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        /* ============================================
-   PREMIUM GLASS CARD
-   ============================================ */
-.glass-card {
-    position: relative;
-    background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.07) 0%,
-        rgba(255, 255, 255, 0.03) 100%
-    );
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    padding: 2.5rem;
-    overflow: hidden;
-    isolation: isolate;
-
-    /* Layered shadow for floating depth */
-    box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.05) inset,
-        0 8px 32px rgba(0, 0, 0, 0.35),
-        0 2px 8px rgba(0, 0, 0, 0.2);
-
-    transition:
-        transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-        box-shadow 0.4s ease,
-        border-color 0.4s ease;
-}
-
-/* Top highlight edge */
-.glass-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    right: 10%;
-    height: 1px;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.25),
-        transparent
-    );
-    border-radius: 100%;
-}
-
-/* Purple ambient glow on hover */
-.glass-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(
-        600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-        rgba(139, 43, 226, 0.1),
-        transparent 60%
-    );
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    z-index: -1;
-    pointer-events: none;
-}
-
-.glass-card:hover {
-    transform: translateY(-6px);
-
-    border-color: rgba(157, 63, 255, 0.25);
-
-    box-shadow:
-        0 0 0 1px rgba(157, 63, 255, 0.15) inset,
-        0 16px 48px rgba(0, 0, 0, 0.4),
-        0 4px 16px rgba(0, 0, 0, 0.25),
-        0 0 60px rgba(107, 33, 212, 0.12);
-}
-
-.glass-card:hover::after {
-    opacity: 1;
-}
-
-/* ---- Card Typography ---- */
-.glass-card h3 {
-font-family: 'ac6', sans-serif;
-    font-size: 1.45rem;
-    font-weight: 700;
-    margin-bottom: 0.85rem;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
-
-    /* Gradient text */
-    background: linear-gradient(
-        135deg,
-        #ffffff 0%,
-        rgba(255, 255, 255, 0.8) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-
-.glass-card p {
-    font-family: 'ac6', sans-serif;
-    color: rgba(200, 195, 220, 0.75);
-    line-height: 1.75;
-    font-size: 0.95rem;
-    letter-spacing: 0.01em;
-}
-
-/* Optional: accent top border variant */
-.glass-card.accent-top {
-    border-top: 2px solid rgba(157, 63, 255, 0.6);
-}
-
-/* Optional: icon area inside card */
-.glass-card .card-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(157, 63, 255, 0.25), rgba(76, 29, 149, 0.2));
-    border: 1px solid rgba(157, 63, 255, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1.5rem;
-    font-size: 1.4rem;
-    box-shadow: 0 4px 16px rgba(107, 33, 212, 0.2);
-}
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -421,15 +471,18 @@ font-family: 'ac6', sans-serif;
                 gap: 1rem;
                 padding: 1rem;
             }
-            .hero h1 {
-                font-size: 3rem;
-            }
-            .hero h2 {
-                font-size: 1rem;
-            }
-            .nav-links {
-                display: none; /* Hide on mobile for simplicity */
-            }
+            .hero { padding: 140px 1.25rem 3rem; }
+            .gal-arrow { top: 10px; }
+            .gal-arrow.prev { left: 10px; }
+            .gal-arrow.next { right: 10px; }
+            .d-panel { display: none !important; }
+            .dcard.big .d-label { left: 1.1rem; right: 1rem; }
+            .dcard.big .d-title { font-size: 1.5rem; }
+            .gallery { aspect-ratio: 0.95; }
+            .nav-links a { display: none; }   /* keep only About on phones */
+            .navbar { grid-template-columns: 1fr; justify-items: center; }
+            .about-panel { left: 1rem; right: 1rem; width: auto; top: 120px; }
+            .about-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -439,64 +492,318 @@ font-family: 'ac6', sans-serif;
     <nav class="navbar">
         <div class="nav-links">
             <a href="#home">Home</a>
-            <a href="#features">Solutions</a>
-            <a href="#about">About</a>
+            <button type="button" class="nav-about" id="aboutBtn" aria-expanded="false" aria-controls="aboutPanel">About <span class="caret">▾</span></button>
             <a href="#contact">Support</a>
         </div>
         <div class="logo">Travel.io</div>
-        <div class="nav-action">
-            <a href="#" class="nav-btn">See Solutions ↗</a>
-        </div>
+        <div></div>
     </nav>
+
+    <!-- About dropdown: a sibling of the nav, not inside it, so its backdrop blur sees the page behind it -->
+    <div class="about-panel" id="aboutPanel" role="dialog" aria-label="About Travel.io" hidden>
+        <p class="about-eyebrow">✦ About Travel.io</p>
+        <h3>An AI trip planner that does the planning for you</h3>
+        <p class="about-lead">Describe a trip in one sentence. Travel.io builds a day-by-day plan with real places, costs, road routes and weather, then lets you refine it by chatting.</p>
+        <div class="about-grid">
+            <div class="about-item"><span class="about-icon">✦</span><div><b>Meet Mavi</b><span>Your Interactive AI travel buddy that plans the trip according to your needs.</span></div></div>
+            <div class="about-item"><span class="about-icon">⚲</span><div><b>Real maps</b><span>Verified places and road routes for every day</span></div></div>
+            <div class="about-item"><span class="about-icon">❖</span><div><b>Live budget</b><span>Every stop costed; see what's left at a glance</span></div></div>
+            <div class="about-item"><span class="about-icon">↻</span><div><b>Edit freely</b><span>Remove stops, change budget, save many trips</span></div></div>
+        </div>
+        <a href="planner.html" class="about-cta">Start planning with Mavi ↗</a>
+    </div>
 
     <!-- Hero Section -->
     <header class="hero" id="home">
-        <div class="hero-content">
-            <p class="eyebrow">✦ Precision. Speed. Intelligence.</p>
-            <h1>T R A V E L . I O</h1>
-            <h2>PLAN LESS - EXPLORE MORE</h2>
-            <p class="desc">Build Your AI-Powered Travel Infrastructure</p>
-       <a href="planner.html" class="cta-btn">Build My Itinerary ↗</a>
+        <div class="hero-glow g1"></div><div class="hero-glow g2"></div><div class="hero-glow g3"></div>
+        <div class="hero-inner">
+            <div class="hero-left">
+                <h1 class="hero-title">
+                    <span class="ht-brand">Travel.io</span>
+                    <span class="ht-tag">Plan less. Explore more.</span>
+                </h1>
+                <p class="hero-kicker">Mavi handles the itinerary.<br>You handle the packing.</p>
+                <p class="hero-sub">The AI-driven trip planner with real-world routes, live weather, and verified local stops, tailored to your exact budget in seconds.</p>
+                <div class="prompt-chips">
+                    <a class="pchip" style="--c:#a855f7" href="planner.html?q=4%20days%20in%20Lisbon%2C%20%24900%2C%20food%20%26%20nightlife">4 days in Lisbon, $900, food &amp; nightlife <span class="arrow">↗</span></a>
+                    <a class="pchip" style="--c:#34d399" href="planner.html?q=5%20days%20in%20Vietnam%2C%20%E2%82%B960k%2C%20street%20food">5 days in Vietnam, ₹60k, street food <span class="arrow">↗</span></a>
+                    <a class="pchip" style="--c:#f59e0b" href="planner.html?q=Weekend%20in%20Goa%2C%20%E2%82%B925k%2C%20beaches%20%26%20caf%C3%A9s">Weekend in Goa, ₹25k, beaches &amp; cafés <span class="arrow">↗</span></a>
+                    <a class="pchip" style="--c:#60a5fa" href="planner.html?q=7%20days%20in%20Tokyo%2C%20%241800%2C%20anime%20%26%20history">7 days in Tokyo, $1800, anime &amp; history <span class="arrow">↗</span></a>
+                </div>
+                <button type="button" class="scroll-cue" id="scrollCue" aria-label="Scroll down to explore">
+                    <span class="mouse"><span class="wheel"></span></span>
+                    Scroll to explore
+                    <span class="chev">▾</span>
+                </button>
+            </div>
+
+            <div class="gallery" id="gallery" aria-label="Example trips">
+                <button type="button" class="gal-arrow prev" id="galPrev" aria-label="Previous trip">‹</button>
+                <a class="dcard big" style="--g:#a855f7; background-image:url('https://images.unsplash.com/photo-1639993531345-48f806108715?fm=jpg&q=70&w=1600&auto=format&fit=crop')" href="planner.html?q=4%20days%20in%20Paris%2C%20%E2%82%AC1%2C200%2C%20landmarks%20and%20a%20Seine%20cruise">
+                    <span class="d-badge">14 verified stops</span>
+                    <div class="d-panel" aria-hidden="true">
+                        <b>Day 1 · Paris</b><span>Seine Cruise · €45</span>
+                        <svg viewBox="0 0 160 96"><rect width="160" height="96" fill="#1c1830"/><g stroke="rgba(255,255,255,0.08)"><path d="M0 24h160M0 48h160M0 72h160M32 0v96M72 0v96M112 0v96"/><path d="M0 80 L60 40 L160 60" stroke="rgba(120,160,255,0.25)" stroke-width="6" fill="none"/></g><polyline points="22,30 48,44 70,40 96,62 128,58 140,74" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round"/><g fill="#c4b5fd" stroke="#fff" stroke-width="1.5"><circle cx="22" cy="30" r="4"/><circle cx="70" cy="40" r="4"/><circle cx="96" cy="62" r="4"/><circle cx="140" cy="74" r="4"/></g></svg>
+                    </div>
+                    <div class="d-label"><div class="d-title">Europe (Paris Itinerary)</div><span class="d-pill">Europe · 4-Day Paris &amp; Seine Route</span></div>
+                </a>
+                <a class="dcard slot-a" style="--g:#2dd4bf; background-image:url('https://images.unsplash.com/photo-1573270689103-d7a4e42b609a?fm=jpg&q=70&w=1200&auto=format&fit=crop')" href="planner.html?q=6%20days%20in%20Vietnam%2C%20%E2%82%B960k%2C%20Ha%20Long%20Bay%20and%20street%20food">
+                    <span class="d-badge">12 verified stops</span>
+                    <div class="d-panel" aria-hidden="true">
+                        <b>Day 2 · Ha Long Bay</b><span>Overnight bay cruise · ₹9,500</span>
+                        <svg viewBox="0 0 160 96"><rect width="160" height="96" fill="#132026"/><g stroke="rgba(255,255,255,0.08)"><path d="M0 24h160M0 48h160M0 72h160M40 0v96M80 0v96M120 0v96"/></g><polyline points="18,70 50,58 76,36 104,44 138,22" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/><g fill="#99f6e4" stroke="#fff" stroke-width="1.5"><circle cx="18" cy="70" r="4"/><circle cx="76" cy="36" r="4"/><circle cx="138" cy="22" r="4"/></g></svg>
+                    </div>
+                    <div class="d-label"><div class="d-title">Vietnam</div><span class="d-pill">Vietnam · 6 Days · ₹60k Budget</span></div>
+                </a>
+                <a class="dcard slot-b" style="--g:#f472b6; background-image:url('https://images.unsplash.com/photo-1648137524920-f0b473f2af97?fm=jpg&q=70&w=1200&auto=format&fit=crop')" href="planner.html?q=Weekend%20in%20Goa%2C%20%E2%82%B925k%2C%20beaches%20%26%20caf%C3%A9s">
+                    <span class="d-badge">9 verified stops</span>
+                    <div class="d-panel" aria-hidden="true">
+                        <b>Day 1 · North Goa</b><span>Sunset at Vagator · Free</span>
+                        <svg viewBox="0 0 160 96"><rect width="160" height="96" fill="#26162a"/><g stroke="rgba(255,255,255,0.08)"><path d="M0 24h160M0 48h160M0 72h160M40 0v96M80 0v96M120 0v96"/></g><polyline points="24,20 44,40 60,52 90,58 120,76" fill="none" stroke="#f9a8d4" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fbcfe8" stroke="#fff" stroke-width="1.5"><circle cx="24" cy="20" r="4"/><circle cx="60" cy="52" r="4"/><circle cx="120" cy="76" r="4"/></g></svg>
+                    </div>
+                    <div class="d-label"><div class="d-title">Goa</div><span class="d-pill">Goa · Weekend Getaway · ₹25k</span></div>
+                </a>
+                <button type="button" class="gal-arrow next" id="galNext" aria-label="Next trip">›</button>
+            </div>
         </div>
     </header>
 
-<!-- Additional Content Sections -->
-    <section class="features-section" id="features">
-        <h2 class="section-title">Intelligent Exploration</h2>
-        <div class="grid-container">
-            
-            <div class="glass-card">
-                <div class="card-icon">✦</div>
-                <h3>AI Travel Buddy</h3>
-                <p>Interact with our advanced conversational UI. Get dynamic, real-time itinerary updates, weather alerts, and personalized local recommendations powered by multi-lingual sentiment analysis.</p>
+<!-- ================= Page 2: travel by vibe ================= -->
+    <main>
+        <section class="vibes-intro" id="vibes">
+            <div class="hero-glow g1"></div>
+            <div class="reveal">
+                <p class="eyebrow-s">✦ Find your vibe</p>
+                <h2>Trade the traffic for <em>tides, trails and quiet skies.</em></h2>
+                <p>The best trips are the ones that change your pace. Leave the honking, the queues and the 9-to-9 behind, pick how you want to feel, and Mavi plans the rest.</p>
+                <div class="vibe-jumps">
+                    <a href="#coast" style="--c:#38bdf8">Coast &amp; calm</a>
+                    <a href="#wild" style="--c:#34d399">Biodiversity</a>
+                    <a href="#gujarat" style="--c:#f59e0b">Gujarat trails</a>
+                    <a href="#mountains" style="--c:#a78bfa">High &amp; quiet</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="scene" id="coast" data-side="left">
+            <div class="scene-bg" data-speed="0.12" style="background-image:url('https://images.unsplash.com/photo-1763045117317-ad7de23b2750?fm=jpg&q=70&w=2000&auto=format&fit=crop')"></div>
+            <div class="scene-shade"></div>
+            <div class="scene-num" aria-hidden="true">01</div>
+            <div class="scene-text reveal">
+                <p class="eyebrow-s">(01) Coast &amp; Calm</p>
+                <h3 class="story-title">Shoreline</h3>
+                <hr class="story-rule">
+                <p class="story-body">Swap the city's noise for the sound of waves. Gokarna, Varkala and Palolem are a short trip from the metros but feel a world away: cliff-top walks, fresh fish thalis, and evenings with nothing on the schedule except the sunset.</p>
+                <ul class="scene-perks"><li>Slower mornings</li><li>Sea air</li><li>Phone on silent</li></ul>
+                <p class="scene-places"><b>Gokarna</b> · <b>Varkala</b> · <b>Palolem</b> · <b>Havelock</b></p>
+                <a class="story-link" href="planner.html?q=4%20days%20on%20a%20quiet%20beach%20near%20Gokarna%2C%20%E2%82%B920k%2C%20away%20from%20the%20crowds">Plan a coastal escape</a>
+            </div>
+        </section>
+        <section class="scene" id="wild" data-side="right">
+            <div class="scene-bg" data-speed="0.12" style="background-image:url('https://images.unsplash.com/photo-1767273133599-43e84ce85241?fm=jpg&q=70&w=2000&auto=format&fit=crop')"></div>
+            <div class="scene-shade"></div>
+            <div class="scene-num" aria-hidden="true">02</div>
+            <div class="scene-text reveal">
+                <p class="eyebrow-s">(02) Wild &amp; Green</p>
+                <h3 class="story-title">Biodiversity</h3>
+                <hr class="story-rule">
+                <p class="story-body">Monsoon waterfalls, misty tea slopes and forests that come alive after rain. Trek the rainforest at Agumbe, look for hornbills in Thattekad, or see rhinos in Kaziranga. Trips where you come home knowing more than when you left.</p>
+                <ul class="scene-perks"><li>Fresh air</li><li>Wildlife up close</li><li>Real disconnection</li></ul>
+                <p class="scene-places"><b>Western Ghats</b> · <b>Kaziranga</b> · <b>Sundarbans</b> · <b>Coorg</b></p>
+                <a class="story-link" href="planner.html?q=5%20days%20in%20the%20Western%20Ghats%2C%20%E2%82%B930k%2C%20waterfalls%20and%20wildlife">Plan a nature trip</a>
+            </div>
+        </section>
+        <section class="scene" id="gujarat" data-side="left">
+            <div class="scene-bg" data-speed="0.12" style="background-image:url('https://images.unsplash.com/photo-1628265512314-a9464859fe0c?fm=jpg&q=70&w=2000&auto=format&fit=crop')"></div>
+            <div class="scene-shade"></div>
+            <div class="scene-num" aria-hidden="true">03</div>
+            <div class="scene-text reveal">
+                <p class="eyebrow-s">(03) Gujarat Trails</p>
+                <h3 class="story-title">Heritage</h3>
+                <hr class="story-rule">
+                <p class="story-body">Walk the white salt plains of the Rann under a full moon, share a Kathiyawadi thali in a Kutch village, look for Asiatic lions in Gir and wander the old pols of Ahmedabad. Colour, craft and food at every stop.</p>
+                <ul class="scene-perks"><li>Living craft</li><li>Gujarati food</li><li>Big open skies</li></ul>
+                <p class="scene-places"><b>Rann of Kutch</b> · <b>Gir</b> · <b>Ahmedabad</b> · <b>Dwarka</b></p>
+                <a class="story-link" href="planner.html?q=6%20days%20in%20Gujarat%2C%20%E2%82%B935k%2C%20Rann%20of%20Kutch%2C%20Gir%20and%20Gujarati%20food">Plan a Gujarat trail</a>
+            </div>
+        </section>
+        <section class="scene" id="mountains" data-side="right">
+            <div class="scene-bg" data-speed="0.12" style="background-image:url('https://images.unsplash.com/photo-1734699765940-3eada5d95eb7?fm=jpg&q=70&w=2000&auto=format&fit=crop')"></div>
+            <div class="scene-shade"></div>
+            <div class="scene-num" aria-hidden="true">04</div>
+            <div class="scene-text reveal">
+                <p class="eyebrow-s">(04) High &amp; Quiet</p>
+                <h3 class="story-title">Stillness</h3>
+                <hr class="story-rule">
+                <p class="story-body">Spiti, Ziro and Chopta: villages where the loudest sound is the river. Thin air, clear night skies, monastery bells and nobody honking. The reset your calendar has been asking for.</p>
+                <ul class="scene-perks"><li>Starry nights</li><li>Slow travel</li><li>A real reset</li></ul>
+                <p class="scene-places"><b>Spiti Valley</b> · <b>Ziro</b> · <b>Chopta</b> · <b>Tawang</b></p>
+                <a class="story-link" href="planner.html?q=7%20days%20in%20Spiti%20Valley%2C%20%E2%82%B940k%2C%20slow%20travel%20and%20monasteries">Plan a mountain reset</a>
+            </div>
+        </section>
+
+        <!-- ================= Page 3: how Travel.io works ================= -->
+        <section class="engine" id="features">
+            <div class="hero-glow g2"></div><div class="hero-glow g3"></div>
+            <div class="engine-head reveal">
+                <p class="eyebrow-s">✦ How Travel.io works</p>
+                <h2>One sentence in. A whole trip out.</h2>
             </div>
 
-            <div class="glass-card">
-                <div class="card-icon">⚲</div>
-                <h3>Smart Routing</h3>
-                <p>Say goodbye to inefficient travel. Our system recalculates the fastest, most scenic, and cost-effective routes on the fly, instantly adapting to sudden delays or changing preferences.</p>
+            <div class="feature-row reveal" data-side="left">
+                <div class="feature-visual" style="--pool: rgba(124, 58, 237, 0.4)">
+                    <div class="mock" aria-hidden="true">
+                        <div class="mock-head"><span>✦ Mavi</span><span class="mock-dot"></span></div>
+                        <div class="m-bub me">5 days in Vietnam, ₹60k, street food</div>
+                        <div class="m-bub ai"><small>Mavi</small>Love it. Hanoi's Old Quarter for the food, a night on Ha Long Bay, then lanterns in Hoi An. Want a cooking class on day 3?</div>
+                        <div class="m-rows">
+                            <div class="m-row"><span>Day 1 · Old Quarter food walk</span><span>₹1,200</span></div>
+                            <div class="m-row" style="--c:#38bdf8"><span>Day 2 · Ha Long Bay overnight cruise</span><span>₹9,500</span></div>
+                            <div class="m-row" style="--c:#f472b6"><span>Day 3 · Hoi An lantern night</span><span>Free</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-text">
+                    <p class="eyebrow-s">(01) AI travel buddy</p>
+                    <h3 class="story-title">Mavi</h3>
+                    <hr class="story-rule">
+                    <p class="story-body">Tell Mavi where, how long and how much. It asks only what it needs, then builds a day-by-day plan with named places, times, tips and costs. Say "make day 2 cheaper" and it changes just that, nothing else.</p>
+                    <a class="story-link" href="planner.html">Chat with Mavi</a>
+                </div>
             </div>
 
-            <div class="glass-card">
-                <div class="card-icon">❖</div>
-                <h3>Live Budget Sync</h3>
-                <p>Keep your finances in check seamlessly. Watch your travel dashboard update dynamically as you add stops, integrating directly with real-time maps and booking APIs.</p>
+            <div class="feature-row reveal" data-side="right">
+                <div class="feature-visual" style="--pool: rgba(45, 212, 191, 0.3)">
+                    <div class="mock m-map" aria-hidden="true">
+                        <div class="mock-head"><span>Day 1 · North Goa</span><span>🛵 6.9 km · 16 min</span></div>
+                        <svg viewBox="0 0 400 250">
+                            <rect width="400" height="250" fill="#14121f"/>
+                            <path d="M-10 190 C 80 150, 140 210, 230 160 S 360 120, 410 140" stroke="#1e3a5f" stroke-width="26" fill="none"/>
+                            <g stroke="rgba(255,255,255,0.07)" stroke-width="2" fill="none"><path d="M0 60h400M0 120h400M70 0v250M170 0v250M290 0v250"/><path d="M20 250 L120 20 M240 250 L360 30"/></g>
+                            <path class="route-draw" d="M50 70 C 90 60, 110 110, 150 105 S 210 60, 250 90 S 300 170, 345 185" stroke="#000" stroke-opacity="0.4" stroke-width="9" fill="none" stroke-linecap="round"/>
+                            <path class="route-draw" d="M50 70 C 90 60, 110 110, 150 105 S 210 60, 250 90 S 300 170, 345 185" stroke="#2dd4bf" stroke-width="5" fill="none" stroke-linecap="round"/>
+                            <g font-family="BankGothic, Exo 2, sans-serif" font-size="13" font-weight="800" text-anchor="middle">
+                                <circle cx="50" cy="70" r="13" fill="#2dd4bf" stroke="#fff" stroke-width="2.5"/><text x="50" y="75" fill="#06201c">1</text>
+                                <circle cx="150" cy="105" r="13" fill="#2dd4bf" stroke="#fff" stroke-width="2.5"/><text x="150" y="110" fill="#06201c">2</text>
+                                <circle cx="250" cy="90" r="13" fill="#2dd4bf" stroke="#fff" stroke-width="2.5"/><text x="250" y="95" fill="#06201c">3</text>
+                                <circle cx="345" cy="185" r="13" fill="#2dd4bf" stroke="#fff" stroke-width="2.5"/><text x="345" y="190" fill="#06201c">4</text>
+                            </g>
+                        </svg>
+                        <div class="m-days"><span class="on">Day 1</span><span>Day 2</span><span>All</span></div>
+                    </div>
+                </div>
+                <div class="feature-text">
+                    <p class="eyebrow-s">(02) Maps &amp; routing</p>
+                    <h3 class="story-title">Smart routes</h3>
+                    <hr class="story-rule">
+                    <p class="story-body">Every stop is checked against OpenStreetMap and pinned where it really is. Each day gets a real road route, with walking or driving time between stops, so you spot a zig-zag day before you live it.</p>
+                    <a class="story-link" href="planner.html">See it on the map</a>
+                </div>
             </div>
 
-        </div>
-    </section>
+            <div class="feature-row reveal" data-side="left">
+                <div class="feature-visual" style="--pool: rgba(236, 72, 153, 0.28)">
+                    <div class="mock" aria-hidden="true">
+                        <div class="mock-head"><span>Goa · 2 days · 2 travellers</span></div>
+                        <div class="m-pill">Remaining: ₹9,100 <i>✎</i></div>
+                        <div class="m-totals"><span>Estimated <b>₹15,900</b></span><span>Budget <b>₹25,000</b></span></div>
+                        <div class="m-bar"><span></span></div>
+                        <div class="m-rows">
+                            <div class="m-row"><span>Breakfast at Artjuna</span><span>₹1,000</span></div>
+                            <div class="m-row"><span>Heritage walk, Fontainhas</span><span>Free</span></div>
+                            <div class="m-row"><span>Stay · Anjuna</span><span>₹3,500</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-text">
+                    <p class="eyebrow-s">(03) Budget sync</p>
+                    <h3 class="story-title">Live budget</h3>
+                    <hr class="story-rule">
+                    <p class="story-body">Every meal, ride and stay is costed and added up as the plan changes. Set your limit, drop a stop or swap the hotel, and what's left updates instantly, in rupees or any other currency.</p>
+                    <a class="story-link" href="planner.html">Set your budget</a>
+                </div>
+            </div>
 
-    <!-- Dynamic Mouse Tracking Script -->
+            <div class="engine-cta reveal">
+                <h3>Your next trip is one sentence away.</h3>
+                <a class="about-cta" style="display:inline-block; padding: 0.9rem 2.2rem" href="planner.html">Start planning with Mavi ↗</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="credits">
+        Photos from Unsplash by Anna Hunko, Lewis J Goetz, Ankita Khante, Peggie Mishra, CARTIST SARVAM, Krunal Lakhatariya and Rowan Heuvel.
+    </footer>
+
     <script>
-        document.querySelectorAll('.glass-card').forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width) * 100;
-                const y = ((e.clientY - rect.top) / rect.height) * 100;
-                card.style.setProperty('--mouse-x', `${x}%`);
-                card.style.setProperty('--mouse-y', `${y}%`);
+        // About dropdown: toggle on click; close on outside click or Escape
+        (() => {
+            const btn = document.getElementById('aboutBtn'), panel = document.getElementById('aboutPanel');
+            const set = open => { panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+            btn.addEventListener('click', e => { e.stopPropagation(); set(panel.hidden); });
+            document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) set(false); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { set(false); btn.focus(); } });
+        })();
+
+        // Gallery arrows rotate which destination is featured (big card) and which sit below it.
+        (() => {
+            const cards = [...document.querySelectorAll('#gallery .dcard')];
+            const slots = ['big', 'slot-a', 'slot-b'];
+            let order = [0, 1, 2], busy = false;
+            const place = () => cards.forEach((c, i) => {
+                c.classList.remove(...slots);
+                c.classList.add(slots[order.indexOf(i)]);
             });
-        });
+            const rotate = dir => {
+                if (busy) return; busy = true;
+                cards.forEach(c => c.classList.add('swap'));
+                setTimeout(() => {
+                    order = dir > 0 ? [...order.slice(1), order[0]] : [order.at(-1), ...order.slice(0, -1)];
+                    place();
+                    cards.forEach(c => c.classList.remove('swap'));
+                    setTimeout(() => { busy = false; }, 300);
+                }, 220);
+            };
+            document.getElementById('galPrev').addEventListener('click', () => rotate(-1));
+            document.getElementById('galNext').addEventListener('click', () => rotate(1));
+        })();
+
+        // Scroll cue: scrolls to the features section, and fades once the user has scrolled.
+        (() => {
+            const cue = document.getElementById('scrollCue');
+            cue.addEventListener('click', () => document.getElementById('vibes').scrollIntoView({ behavior: 'smooth' }));
+            addEventListener('scroll', () => cue.classList.toggle('gone', scrollY > innerHeight * 0.35), { passive: true });
+        })();
+
+        // Reveal: fade text in as each block scrolls into view (once).
+        (() => {
+            const els = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+            const io = new IntersectionObserver(entries => entries.forEach(en => {
+                if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+            }), { threshold: 0.2, rootMargin: '0px 0px -8% 0px' });
+            els.forEach(e => io.observe(e));
+        })();
+
+        // Parallax: each scene photo drifts slower than the page, like the reference video.
+        (() => {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const layers = [...document.querySelectorAll('.scene-bg')];
+            let ticking = false;
+            const update = () => {
+                ticking = false;
+                const vh = innerHeight;
+                for (const el of layers) {
+                    const r = el.parentElement.getBoundingClientRect();
+                    if (r.bottom < -50 || r.top > vh + 50) continue;
+                    const progress = (r.top + r.height / 2 - vh / 2) / vh;   // 0 when the scene is centred
+                    el.style.transform = `translate3d(0, ${(-progress * r.height * Number(el.dataset.speed || 0.12)).toFixed(1)}px, 0)`;
+                }
+            };
+            addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+            addEventListener('resize', update);
+            update();
+        })();
     </script>
 </body>
 </html>

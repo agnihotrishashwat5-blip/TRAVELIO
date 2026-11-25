@@ -3,15 +3,18 @@
 
 // ─── Config ───────────────────────────────────────────────
 const API = '/api/chat';
-const STORE_KEY = 'travelio.planner.v1';
+const STORE_KEY = 'travelio.trips.v2';         // all saved trips
+const OLD_STORE_KEY = 'travelio.planner.v1';   // single-trip format from earlier versions, migrated once
 const MAX_HISTORY = 24;                 // messages sent to the server per request
 const ERR_MARK = '\u0000MAVI_ERROR:';   // must match server/server.js
 const RESET_MARK = '\u0000MAVI_RESET\u0000';
 const TAG_OPEN = '<itinerary>';
+const HOME_CURRENCY = 'INR';            // amounts in other currencies also show a ≈ value in this one
 const GEO_STATES = new Set(['verified', 'approx']);
 const CATEGORIES = new Set(['sight', 'food', 'activity', 'transport', 'stay', 'nightlife', 'shopping']);
 const DAY_COLORS = ['#9d3fff', '#38bdf8', '#f472b6', '#facc15', '#34d399', '#fb923c', '#a78bfa', '#f87171', '#22d3ee', '#e879f9'];
 const GREETING = "Hey! I'm Mavi, your AI travel buddy. Tell me where you want to go, how many days, your budget and the vibe you're after, and I'll build the itinerary right here.";
+const CHIP_COLORS = ['#a855f7', '#f59e0b', '#34d399'];   // same accents as the landing-page prompt chips
 const SUGGESTIONS = [
     '4 days in Lisbon, $900, food and nightlife',
     'Tokyo for 5 days on a $2,000 budget, anime and street food',
@@ -24,7 +27,7 @@ const state = { messages: [], trip: null, busy: false, ctl: null };
 const $ = id => document.getElementById(id);
 const els = {
     chat: $('chat'), form: $('chatForm'), inp: $('inp'), btn: $('btn'),
-    timeline: $('timeline'), budget: $('budgetPill'), weather: $('weather'),
+    timeline: $('timeline'), budget: $('budgetText'), budgetBtn: $('budgetPill'), weather: $('weather'),
     mapFallback: $('mapFallback'), workspace: $('workspace'), tabs: $('tabs'),
     newTrip: $('newTrip'), modeBadge: $('modeBadge'),
 };
@@ -56,20 +59,121 @@ function money(amount, currency) {
 }
 
 // Which server mode ('mock' | 'live') the saved chat was made in. A demo chat must not survive into live mode.
-let savedMode = null;
+// ─── Saved trips ──────────────────────────────────────────
+// Every trip (its chat + itinerary) is kept in localStorage. Each record remembers whether it was made in
+// demo ('mock') or live mode; only trips of the server's current mode are listed, the others are kept hidden.
 let serverMode = null;
+const store = { activeId: null, trips: [] };   // trips: [{ id, mode, messages, trip, updatedAt }]
+
+const isEmptyRec = r => !r.messages.length && !r.trip;
+const activeRec = () => store.trips.find(r => r.id === store.activeId);
+function tripTitle(r) {
+    if (r.trip?.destination) return r.trip.destination;
+    const first = r.messages.find(m => m.role === 'user')?.content;
+    return first ? (first.length > 32 ? first.slice(0, 30) + '…' : first) : 'New trip';
+}
+function cleanMessages(list) {
+    return Array.isArray(list) ? list.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim()) : [];
+}
+function newRec() {
+    const r = { id: uid() + uid(), mode: serverMode, messages: [], trip: null, updatedAt: Date.now() };
+    store.trips.push(r);
+    store.activeId = r.id;
+    return r;
+}
 
 function load() {
     try {
         const s = JSON.parse(localStorage.getItem(STORE_KEY));
-        savedMode = s && typeof s.mode === 'string' ? s.mode : null;
-        if (s && Array.isArray(s.messages)) state.messages = s.messages.filter(m => m && typeof m.content === 'string' && m.content.trim());
-        if (s && s.trip) state.trip = normalizeTrip(s.trip);
+        if (s && Array.isArray(s.trips)) {
+            store.trips = s.trips.filter(r => r && typeof r.id === 'string')
+                .map(r => ({ id: r.id, mode: r.mode ?? null, messages: cleanMessages(r.messages), trip: r.trip ? normalizeTrip(r.trip) : null, updatedAt: Number(r.updatedAt) || 0 }));
+            store.activeId = s.activeId;
+        } else {
+            const old = JSON.parse(localStorage.getItem(OLD_STORE_KEY));   // one trip saved by an older version
+            if (old && (old.trip || old.messages?.length)) {
+                store.trips = [{ id: uid() + uid(), mode: old.mode ?? 'mock', messages: cleanMessages(old.messages), trip: old.trip ? normalizeTrip(old.trip) : null, updatedAt: Date.now() }];
+                store.activeId = store.trips[0].id;
+            }
+        }
     } catch { /* storage unavailable or corrupt: start fresh */ }
+    const r = activeRec() ?? newRec();
+    state.messages = r.messages.slice();
+    state.trip = r.trip;
 }
+
 function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ mode: serverMode ?? savedMode, messages: state.messages, trip: state.trip })); } catch { }
+    const r = activeRec() ?? newRec();
+    r.messages = state.messages.slice();
+    r.trip = state.trip;
+    r.mode = r.mode ?? serverMode;
+    if (!isEmptyRec(r)) r.updatedAt = Date.now();
+    // Blank trips other than the open one are never worth keeping.
+    store.trips = store.trips.filter(x => x === r || !isEmptyRec(x));
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { }
+    renderTripsMenu();
 }
+
+// Put a saved trip on screen (or a blank one when id is null).
+function openTrip(id) {
+    if (state.busy) return;
+    state.ctl?.abort();
+    if (id == null) newRec(); else store.activeId = id;
+    const r = activeRec();
+    state.messages = r.messages.slice();
+    state.trip = r.trip;
+    geoRun++; geo.running = false; geo.failed = false;
+    mapDay = 0;
+    closeBudgetEditor();
+    closeTripsMenu();
+    save(); renderChat(); renderTrip(); verifyLocations();
+    els.inp.focus();
+}
+
+function deleteTrip(id) {
+    const r = store.trips.find(x => x.id === id);
+    if (!r || !confirm(`Delete "${tripTitle(r)}"? This can't be undone.`)) return;
+    store.trips = store.trips.filter(x => x !== r);
+    if (id === store.activeId) {
+        const next = visibleTrips()[0];
+        openTrip(next ? next.id : null);
+    } else save();
+}
+
+const visibleTrips = () => store.trips
+    .filter(r => !isEmptyRec(r) && (serverMode == null || (r.mode ?? serverMode) === serverMode))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+const tripsMenu = { btn: document.getElementById('tripsBtn'), panel: document.getElementById('tripsMenu'), count: document.getElementById('tripsCount') };
+function renderTripsMenu() {
+    const list = visibleTrips();
+    tripsMenu.count.textContent = list.length ? String(list.length) : '';
+    tripsMenu.count.hidden = !list.length;
+    if (tripsMenu.panel.hidden) return;
+    const when = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const row = r => {
+        const days = r.trip ? `${r.trip.days.length} day${r.trip.days.length > 1 ? 's' : ''}` : 'planning';
+        return h('div', { class: `trip-row${r.id === store.activeId ? ' active' : ''}` },
+            h('button', { type: 'button', class: 'trip-open', onclick: () => openTrip(r.id) },
+                h('span', { class: 'trip-name' }, tripTitle(r)),
+                h('span', { class: 'trip-meta' }, `${days} · ${when(r.updatedAt)}${r.id === store.activeId ? ' · open' : ''}`)),
+            h('button', { type: 'button', class: 'rm', title: 'Delete trip', 'aria-label': `Delete ${tripTitle(r)}`,
+                onclick: e => { e.stopPropagation(); deleteTrip(r.id); } }, h('span', { class: 'rm-bar' })));
+    };
+    tripsMenu.panel.replaceChildren(
+        h('div', { class: 'trips-head' }, 'Your trips'),
+        list.length ? h('div', { class: 'trips-list' }, list.map(row)) : h('div', { class: 'trips-empty' }, 'No saved trips yet.'),
+        h('button', { type: 'button', class: 'trips-new', onclick: () => openTrip(null) }, '+ Plan a new trip'));
+}
+function closeTripsMenu() { tripsMenu.panel.hidden = true; }
+tripsMenu.btn.addEventListener('click', () => {
+    tripsMenu.panel.hidden = !tripsMenu.panel.hidden;
+    renderTripsMenu();
+});
+document.addEventListener('mousedown', e => {
+    if (!tripsMenu.panel.hidden && !tripsMenu.panel.contains(e.target) && !tripsMenu.btn.contains(e.target)) closeTripsMenu();
+});
+tripsMenu.panel.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTripsMenu(); tripsMenu.btn.focus(); } });
 
 // ─── Itinerary parsing ────────────────────────────────────
 // Text shown while streaming: everything before <itinerary>, minus a half-arrived "<itin" at the end.
@@ -134,7 +238,7 @@ function normalizeTrip(t) {
     return {
         destination: String(t.destination || 'Your trip').slice(0, 80),
         lat: coord(t.lat, 90), lng: coord(t.lng, 180),
-        currency: /^[A-Z]{3}$/.test(t.currency) ? t.currency : 'USD',
+        currency: /^[A-Z]{3}$/.test(t.currency) ? t.currency : HOME_CURRENCY,
         budget: budget > 0 ? budget : null,
         travelers: Math.max(1, Math.round(num(t.travelers, 1))),
         days,
@@ -166,7 +270,7 @@ function renderChat() {
     addBubble('ai', GREETING);
     if (!state.messages.length) {
         els.chat.append(h('div', { class: 'chips' },
-            SUGGESTIONS.map(s => h('button', { class: 'chip', type: 'button', onclick: () => send(s) }, s))));
+            SUGGESTIONS.map((s, i) => h('button', { class: 'chip', type: 'button', style: `--c:${CHIP_COLORS[i % CHIP_COLORS.length]}`, onclick: () => send(s) }, s, h('span', { class: 'arrow' }, '↗')))));
     }
     for (const m of state.messages) addBubble(m.role === 'user' ? 'user' : 'ai', m.content);
 }
@@ -177,6 +281,9 @@ function setBusy(on) {
     els.btn.textContent = on ? '■' : '➤';
     els.btn.setAttribute('aria-label', on ? 'Stop' : 'Send');
     els.inp.disabled = on;
+    els.newTrip.disabled = on;
+    tripsMenu.btn.disabled = on;
+    if (on) closeTripsMenu();
     if (!on) els.inp.focus();
 }
 
@@ -192,8 +299,9 @@ async function send(textArg) {
     els.inp.value = '';
     els.chat.querySelector('.chips')?.remove();
 
-    state.messages.push({ role: 'user', content: text });
-    addBubble('user', text);
+    const userMsg = { role: 'user', content: text };
+    state.messages.push(userMsg);
+    const userBubble = addBubble('user', text);
     const bubble = addBubble('ai');
     bubble.body.replaceChildren(dots());
     setBusy(true);
@@ -235,7 +343,7 @@ async function send(textArg) {
             else if (vis && resetAt === -1 && bubble.status.textContent.startsWith('Connection')) bubble.status.textContent = '';
             scrollChat();
         }
-        finishReply(bubble, raw);
+        if (!finishReply(bubble, raw)) addRetry(bubble, userBubble, userMsg);
     } catch (e) {
         if (e.name === 'AbortError' || e.partial) {
             const vis = visiblePart(raw).trim();
@@ -245,6 +353,7 @@ async function send(textArg) {
                 state.messages.pop();
                 if (e.partial) showError(bubble, e.message); else bubble.el.remove();
             }
+            if (e.partial) addRetry(bubble, userBubble, userMsg);   // not after the user pressed Stop
         } else {
             state.messages.pop(); // keep history alternating user/assistant
             // fetch() throws a TypeError ("Failed to fetch") when the connection itself drops,
@@ -253,12 +362,26 @@ async function send(textArg) {
                 ? "Couldn't reach the server. It may have restarted or stopped; check the terminal, then send that again."
                 : e.message;
             showError(bubble, msg || 'Network error. Is the server running?');
+            addRetry(bubble, userBubble, userMsg);
         }
     } finally {
         state.ctl = null;
         setBusy(false);
         save();
     }
+}
+
+// "Try again" on a failed reply: drop that exchange from history and the chat, then resend the same message.
+function addRetry(bubble, userBubble, userMsg) {
+    const btn = h('button', { class: 'retry-btn', type: 'button', onclick: () => {
+        if (state.busy) return;
+        const i = state.messages.indexOf(userMsg);
+        if (i !== -1) state.messages.splice(i);
+        bubble.el.remove(); userBubble.el.remove();
+        send(userMsg.content);
+    } }, '↻ Try again');
+    bubble.el.append(btn);
+    scrollChat();
 }
 
 function showError(bubble, msg) {
@@ -276,6 +399,7 @@ function finishReply(bubble, raw, statusMsg = '') {
         || (trip ? '✓ Itinerary updated' : hadBlock ? "Couldn't read the itinerary data. Ask me to try again." : '');
     state.messages.push({ role: 'assistant', content: vis || (trip ? '(Updated the itinerary.)' : '(No reply.)') });
     if (trip) { state.trip = trip; renderTrip(); verifyLocations(); }
+    return !(hadBlock && !trip) && !statusMsg;   // false = broken itinerary or cut off: offer a retry
 }
 
 // ─── Itinerary UI ─────────────────────────────────────────
@@ -284,6 +408,15 @@ function renderTrip() {
     renderBudget();
     renderMap();
     updateWeather();
+    if (t) ensureFx(t.currency);
+    renderTimeline();
+}
+
+function renderTimeline() {
+    const t = state.trip;
+    const keepScroll = els.timeline.scrollTop;
+    const hint = document.getElementById('rmHint');
+    if (hint) hint.hidden = !t || !t.days.some(d => d.items.length);
     if (!t) {
         els.timeline.replaceChildren(h('div', { class: 'empty' }, 'Chat with Mavi to start', h('br'), 'building your itinerary'));
         return;
@@ -299,6 +432,7 @@ function renderTrip() {
             h('span', {}, 'Estimated ', h('b', {}, money(total, t.currency))),
             t.budget ? h('span', {}, 'Budget ', h('b', {}, money(t.budget, t.currency))) : null),
         t.budget ? h('div', { class: `bar${over ? ' over' : ''}` }, h('span', { style: `width:${pct}%` })) : null,
+        h('div', { class: 'fx-line', id: 'fxLine' }, fxLineText()),
         h('div', { class: 'geo-status', id: 'geoStatus' }, geoStatusText()),
     );
 
@@ -310,10 +444,55 @@ function renderTrip() {
                 h('span', { class: 'dot' }), `Day ${d.day}`,
                 h('span', { class: 'title' }, d.title),
                 h('span', { class: 'sum' }, money(sum, t.currency))),
-            d.items.length ? d.items.map(it => itemNode(it, t.currency, c)) : h('div', { class: 'free-day' }, 'Free day, nothing planned.'));
+            d.items.length
+                ? d.items.flatMap((it, i) => i === 0 ? [itemNode(it, t.currency, c)] : [legNode(d.items[i - 1], it), itemNode(it, t.currency, c)])
+                : h('div', { class: 'free-day' }, 'Free day, nothing planned.'));
     });
 
     els.timeline.replaceChildren(summary, ...days);
+    els.timeline.scrollTop = keepScroll;
+}
+
+// ─── Distance between consecutive stops ─────────────────
+// Estimated from coordinates: straight-line distance × 1.3 for real roads, with typical speeds.
+// No API calls, so it can't fail; shown with ≈ because it is an estimate.
+const ROAD_FACTOR = 1.3, WALK_KMH = 4.5, DRIVE_KMH = 25, WALK_MAX_KM = 1.2;
+
+function haversineKm(a, b) {
+    const R = 6371, rad = x => x * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+}
+// Real road distance from the day's OSRM route, if it has loaded: "lat,lng>lat,lng" -> { km, min }
+function routedLeg(a, b) {
+    for (const d of state.trip?.days ?? []) {
+        const pts = dayPoints(d);
+        const i = pts.indexOf(a);
+        if (i === -1 || pts[i + 1] !== b) continue;
+        const r = routes.get(routeKey(pts));
+        return r && r !== 'loading' ? r.legs[i] : null;
+    }
+    return null;
+}
+function legInfo(a, b) {
+    if (a.lat == null || b.lat == null) return null;
+    const real = routedLeg(a, b);
+    const km = real ? real.km : haversineKm(a, b) * ROAD_FACTOR;
+    if (km < 0.05) return { same: true };
+    const walk = km <= WALK_MAX_KM;
+    const min = Math.max(1, real && !walk ? real.min : Math.round(km / (walk ? WALK_KMH : DRIVE_KMH) * 60));
+    const time = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+    return { km, walk, time, real: !!real, rough: !real && (a.geo !== 'verified' || b.geo !== 'verified') };
+}
+function legNode(a, b) {
+    const l = legInfo(a, b);
+    if (!l) return h('div', { class: 'leg muted' }, h('span', { class: 'leg-line' }), 'distance unknown');
+    if (l.same) return h('div', { class: 'leg' }, h('span', { class: 'leg-line' }), 'same place');
+    const dist = l.km < 1 ? `${Math.round(l.km * 1000 / 50) * 50} m` : `${l.km < 10 ? l.km.toFixed(1) : Math.round(l.km)} km`;
+    return h('div', { class: `leg${l.rough ? ' rough' : ''}`, title: l.real ? 'Road distance from OSRM' : l.rough ? 'Rough estimate: one of these places could not be found on OpenStreetMap' : 'Estimated road distance' },
+        h('span', { class: 'leg-line' }),
+        `${l.walk ? '🚶' : '🛵'} ${l.real ? '' : '≈ '}${dist} · ${l.real ? '' : '~'}${l.time}${l.walk ? ' walk' : ' by road'}${l.rough ? ' (rough)' : ''}`);
 }
 
 function itemNode(it, currency, color) {
@@ -327,7 +506,7 @@ function itemNode(it, currency, color) {
         h('div', { class: 'right' },
             h('span', { class: `cost${it.cost === 0 ? ' free' : ''}` }, it.cost === 0 ? 'Free' : money(it.cost, currency)),
             h('button', { class: 'rm', type: 'button', title: 'Remove from itinerary', 'aria-label': `Remove ${it.title}`,
-                onclick: e => { e.stopPropagation(); removeItem(it.id); } }, '✕')));
+                onclick: e => { e.stopPropagation(); removeItem(it.id); } }, h('span', { class: 'rm-bar' }))));
 }
 
 function removeItem(id) {
@@ -339,63 +518,215 @@ function removeItem(id) {
 
 function renderBudget() {
     const t = state.trip;
-    els.budget.classList.remove('over');
+    els.budgetBtn.classList.remove('over');
+    els.budgetBtn.disabled = !t;
+    els.budgetBtn.title = t ? 'Click to change your budget' : 'Plan a trip first';
     if (!t) { els.budget.textContent = 'Budget: —'; return; }
     const total = tripTotal(t);
-    if (!t.budget) { els.budget.textContent = `Est. total: ${money(total, t.currency)}`; return; }
+    if (!t.budget) { els.budget.textContent = `Est. total: ${money(total, t.currency)} · Set budget`; return; }
     const left = t.budget - total;
-    els.budget.classList.toggle('over', left < 0);
-    els.budget.textContent = left >= 0
+    els.budgetBtn.classList.toggle('over', left < 0);
+    els.budget.textContent = (left >= 0
         ? `Remaining: ${money(left, t.currency)}`
-        : `Over by ${money(-left, t.currency)}`;
+        : `Over by ${money(-left, t.currency)}`) + homeEquiv(Math.abs(left), t.currency);
+}
+
+// ─── Budget editor (click the pill) ──────────────────────
+// The new budget is saved into the trip, which is sent to Mavi with every message, so later replies plan around it.
+const be = { form: $('budgetEditor'), input: $('budgetInput'), cur: $('budgetCur'), err: $('budgetErr') };
+
+function parseAmount(str) {
+    const s = String(str).toLowerCase().replace(/[,\s₹$€£]/g, '');
+    const m = s.match(/^(\d+(?:\.\d+)?)(k|l|lakh|lakhs|m)?$/);
+    if (!m) return null;
+    const mult = { k: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, m: 1e6 }[m[2]] ?? 1;
+    const n = Math.round(parseFloat(m[1]) * mult);
+    return n > 0 && n < 1e9 ? n : null;
+}
+function currencySymbol(cur) {
+    try {
+        return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur })
+            .formatToParts(0).find(p => p.type === 'currency')?.value ?? cur;
+    } catch { return cur; }
+}
+function openBudgetEditor() {
+    const t = state.trip;
+    if (!t) return;
+    be.cur.textContent = currencySymbol(t.currency);
+    be.input.value = t.budget ? String(t.budget) : '';
+    be.err.textContent = '';
+    be.form.hidden = false;
+    be.input.focus(); be.input.select();
+}
+const closeBudgetEditor = () => { be.form.hidden = true; };
+
+els.budgetBtn.addEventListener('click', () => (be.form.hidden ? openBudgetEditor() : closeBudgetEditor()));
+$('budgetCancel').addEventListener('click', closeBudgetEditor);
+be.form.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBudgetEditor(); els.budgetBtn.focus(); } });
+document.addEventListener('mousedown', e => {
+    if (!be.form.hidden && !be.form.contains(e.target) && !els.budgetBtn.contains(e.target)) closeBudgetEditor();
+});
+be.form.addEventListener('submit', e => {
+    e.preventDefault();
+    const n = parseAmount(be.input.value);
+    if (n == null) { be.err.textContent = 'Enter an amount like 25000, 25,000 or 25k'; return; }
+    if (!state.trip) return closeBudgetEditor();
+    state.trip.budget = n;
+    save();
+    renderTrip();
+    closeBudgetEditor();
+});
+
+// ─── Currency (server proxies Frankfurter) ───────────────
+const fx = new Map();   // currency -> rate to HOME_CURRENCY, or null while loading / unsupported
+function homeEquiv(amount, cur) {
+    const r = fx.get(cur);
+    return cur !== HOME_CURRENCY && r ? ` (≈ ${money(amount * r.rate, HOME_CURRENCY)})` : '';
+}
+function fxLineText() {
+    const t = state.trip;
+    const r = t && fx.get(t.currency);
+    if (!t || t.currency === HOME_CURRENCY || !r) return '';
+    const total = tripTotal(t);
+    const parts = [`≈ ${money(total * r.rate, HOME_CURRENCY)} estimated`];
+    if (t.budget) parts.push(`${money(t.budget * r.rate, HOME_CURRENCY)} budget`);
+    const rate = r.rate >= 10 ? Math.round(r.rate) : r.rate.toFixed(2);
+    return `${parts.join(' · ')}  (1 ${t.currency} ≈ ${rate} ${HOME_CURRENCY}${r.date ? ', ' + r.date : ''})`;
+}
+async function ensureFx(cur) {
+    if (!cur || cur === HOME_CURRENCY || fx.has(cur)) return;
+    fx.set(cur, null);
+    try {
+        const r = await fetch(`/api/fx?from=${cur}&to=${HOME_CURRENCY}`);
+        if (r.status === 503) { fx.delete(cur); return; }       // try again on the next render
+        if (r.ok) fx.set(cur, await r.json());
+    } catch { fx.delete(cur); return; }
+    if (state.trip?.currency === cur) {
+        renderBudget();
+        const el = document.getElementById('fxLine');
+        if (el) el.textContent = fxLineText();
+    }
 }
 
 // ─── Map (Leaflet + OpenStreetMap tiles, no key needed) ──
+// Shows one day at a time (or all), pins numbered in visiting order, joined by real road routes from OSRM.
 let map = null, layer = null;
 const markers = new Map();
+const routes = new Map();        // "lat,lng;lat,lng;..." -> { coords, legs } | null (no route) | 'loading'
+let mapDay = 0;                  // index into trip.days, or 'all'
+let warnedNoRoute = false;
 
 function initMap() {
     if (!window.L) { els.mapFallback.hidden = false; return; }
     map = L.map('map', { zoomControl: true, worldCopyJump: true }).setView([20, 0], 2);
-    // Standard OpenStreetMap tiles (no key). The dark look comes from a CSS filter on .dark-tiles.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routes &copy; <a href="https://project-osrm.org">OSRM</a>',
         maxZoom: 19, className: 'dark-tiles',
     }).addTo(map);
     layer = L.layerGroup().addTo(map);
+}
+
+const dayPoints = d => d.items.filter(it => it.lat != null);
+const routeKey = pts => pts.map(it => `${it.lat.toFixed(5)},${it.lng.toFixed(5)}`).join(';');
+// Only route once the location check has settled, so we don't route guessed coordinates.
+const dayReady = d => d.items.every(it => it.geo) || (!geo.running && geo.failed);
+
+function renderDaySwitch() {
+    const el = document.getElementById('daySwitch');
+    const t = state.trip;
+    if (!t || t.days.length === 0) { el.hidden = true; return; }
+    if (mapDay !== 'all' && mapDay >= t.days.length) mapDay = 0;
+    const btn = (label, val, color) => h('button', {
+        type: 'button', class: mapDay === val ? 'active' : '', style: color ? `--c:${color}` : null,
+        onclick: () => { mapDay = val; renderMap(); },
+    }, color ? h('span', { class: 'sw-dot' }) : null, label);
+    el.replaceChildren(
+        ...t.days.map((d, i) => btn(`Day ${d.day}`, i, dayColor(i))),
+        t.days.length > 1 ? btn('All', 'all') : null);
+    el.hidden = false;
 }
 
 function renderMap() {
     if (!map) return;
     layer.clearLayers();
     markers.clear();
+    renderDaySwitch();
     const t = state.trip;
     if (!t) { map.setView([20, 0], 2); return; }
-    const all = [];
-    t.days.forEach((d, di) => {
+    const shown = mapDay === 'all' ? t.days.map((d, i) => [d, i]) : [[t.days[mapDay], mapDay]];
+    const bounds = [];
+    for (const [d, di] of shown) {
+        if (!d) continue;
         const color = dayColor(di);
-        const line = [];
-        d.items.forEach(it => {
-            if (it.lat == null) return;
-            const icon = L.divIcon({ className: `pin${it.geo === 'verified' ? '' : ' approx'}`, html: `<span style="--c:${color}">${di + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-            const popup = h('div', {}, h('b', {}, it.title),
+        const pts = dayPoints(d);
+        pts.forEach((it, n) => {
+            const icon = L.divIcon({ className: `pin${it.geo === 'verified' ? '' : ' approx'}`,
+                html: `<span style="--c:${color}">${n + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+            const popup = h('div', {}, h('b', {}, `${n + 1}. ${it.title}`),
                 h('div', { class: 'muted' }, `Day ${d.day}${it.time ? ' · ' + it.time : ''} · ${it.cost === 0 ? 'Free' : money(it.cost, t.currency)}`),
                 it.note ? h('div', {}, it.note) : null,
                 h('div', { class: 'geo-line' }, it.geo === 'verified' ? '📍 Location checked on OpenStreetMap' : it.geo === 'approx' ? '≈ Approximate location (not found on OpenStreetMap)' : '… Checking location'));
-            const m = L.marker([it.lat, it.lng], { icon, title: it.title }).bindPopup(popup).addTo(layer);
+            const m = L.marker([it.lat, it.lng], { icon, title: it.title, zIndexOffset: 100 - n }).bindPopup(popup).addTo(layer);
             m.on('click', () => highlightNode(it.id));
             markers.set(it.id, m);
-            line.push([it.lat, it.lng]);
-            all.push([it.lat, it.lng]);
+            bounds.push([it.lat, it.lng]);
         });
-        if (line.length > 1) L.polyline(line, { color, weight: 2, opacity: 0.7, dashArray: '4 6' }).addTo(layer);
-    });
-    if (all.length) map.fitBounds(all, { padding: [50, 50], maxZoom: 14 });
-    else { const c = tripCenter(t); if (c) map.setView(c, 12); }
+        drawRoute(pts, color);
+    }
+    if (bounds.length) {
+        map.fitBounds(bounds, { paddingTopLeft: [50, 60], paddingBottomRight: [50, 80], maxZoom: 15 });
+    } else { const c = tripCenter(t); if (c) map.setView(c, 12); }
+}
+
+function drawRoute(pts, color) {
+    if (pts.length < 2) return;
+    const key = routeKey(pts);
+    const r = routes.get(key);
+    if (r && r !== 'loading') {
+        L.polyline(r.coords, { color: '#000', weight: 7, opacity: 0.35 }).addTo(layer);   // dark casing for contrast
+        L.polyline(r.coords, { color, weight: 4, opacity: 0.9 }).addTo(layer);
+        return;
+    }
+    if (routes.has(key)) return;   // loading, or known to have no route: never ask again
+    const d = state.trip?.days.find(x => routeKey(dayPoints(x)) === key);
+    if (d && dayReady(d)) fetchRoute(pts, key);
+}
+
+async function fetchRoute(pts, key) {
+    routes.set(key, 'loading');
+    try {
+        const res = await fetch('/api/route', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ points: pts.map(it => [it.lat, it.lng]) }),
+        });
+        if (res.status === 404) {                               // endpoint missing: server not restarted after update
+            routes.set(key, null);
+            if (!warnedNoRoute) { warnedNoRoute = true; console.warn('[travelio] /api/route not found: restart the server (npm start) to get road routes.'); }
+            return;
+        }
+        if (!res.ok) { routes.set(key, null); setTimeout(() => routes.delete(key), 60000); return; }   // service down: retry in a minute
+        const body = await res.json();
+        routes.set(key, body.none ? null : body);
+        if (body.none) return;                                  // no road between these points: pins only
+    } catch { routes.set(key, null); setTimeout(() => routes.delete(key), 60000); return; }
+    if (state.trip?.days.some(d => routeKey(dayPoints(d)) === key)) {
+        redrawKeepingView();
+        renderTimeline();   // legs now show real road distances
+    }
+}
+
+// Re-add layers without refitting, so a route arriving doesn't yank the map the user is looking at.
+function redrawKeepingView() {
+    const center = map.getCenter(), zoom = map.getZoom();
+    renderMap();
+    map.setView(center, zoom, { animate: false });
 }
 
 function focusItem(id) {
     highlightNode(id);
+    const t = state.trip;
+    const di = t?.days.findIndex(d => d.items.some(it => it.id === id));
+    if (mapDay !== 'all' && di >= 0 && di !== mapDay) { mapDay = di; renderMap(); }
     const m = markers.get(id);
     if (!m) return;
     if (window.matchMedia('(max-width: 1100px)').matches) setTab('map');
@@ -443,7 +774,10 @@ async function verifyLocations() {
     for (const it of todo) {
         if (run !== geoRun || state.trip !== trip) return;   // trip replaced or reset meanwhile
         const p = new URLSearchParams({ q: searchName(it) });
-        if (center) { p.set('lat', center[0].toFixed(4)); p.set('lng', center[1].toFixed(4)); }
+        // Search near the AI's own guess for this place (~13 km box) so a same-named venue elsewhere
+        // in the region can't win; fall back to the city centre with a wider box.
+        if (it.lat != null) { p.set('lat', it.lat.toFixed(4)); p.set('lng', it.lng.toFixed(4)); p.set('box', '0.12'); }
+        else if (center) { p.set('lat', center[0].toFixed(4)); p.set('lng', center[1].toFixed(4)); }
         try {
             const r = await fetch(`/api/geocode?${p}`);
             if (r.status === 429 || r.status === 503 || r.status >= 500) { geo.failed = true; break; }
@@ -463,7 +797,7 @@ async function verifyLocations() {
     }
     if (run !== geoRun) return;
     geo.running = false;
-    renderMap();          // redraw route lines and refit to corrected positions
+    renderTrip();         // redraw route lines, refit the map and recompute distances with corrected positions
     updateGeoStatus();
     save();
 }
@@ -526,24 +860,23 @@ els.btn.addEventListener('click', e => {
     if (state.busy) { e.preventDefault(); state.ctl?.abort(); }
 });
 els.tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+// "New trip" keeps the current one in the trips list and opens a blank one.
 els.newTrip.addEventListener('click', () => {
-    if ((state.messages.length || state.trip) && !confirm('Clear this conversation and itinerary?')) return;
-    resetTrip();
+    const r = activeRec();
+    if (r && isEmptyRec(r)) { els.inp.focus(); return; }   // already on a blank trip
+    openTrip(null);
 });
-
-function resetTrip() {
-    state.ctl?.abort();
-    state.messages = []; state.trip = null; geoRun++; geo.running = false; geo.failed = false;
-    save(); renderChat(); renderTrip();
-}
 
 fetch('/api/health').then(r => r.json()).then(s => {
     serverMode = s.mode;
     els.modeBadge.hidden = s.mode !== 'mock';
-    const hasData = state.messages.length || state.trip;
-    // Chats saved before this check existed have no mode; they all came from demo mode.
-    if (hasData && (savedMode ?? 'mock') !== s.mode) resetTrip();
-    else save();
+    store.trips.forEach(r => { if (isEmptyRec(r)) r.mode = s.mode; });
+    const r = activeRec();
+    // A trip made in the other mode (demo vs live) stays saved but hidden: open the latest trip of this mode.
+    if (r && !isEmptyRec(r) && (r.mode ?? s.mode) !== s.mode) {
+        const next = visibleTrips()[0];
+        openTrip(next ? next.id : null);
+    } else save();
 }).catch(() => {});
 
 load();
@@ -551,5 +884,14 @@ initMap();
 renderChat();
 renderTrip();
 verifyLocations();
+
+// Arriving from a landing-page chip or card (planner.html?q=...): open a fresh trip, keeping the current one
+// saved, and put the prompt in the box ready to send. The query is then removed so a reload doesn't repeat it.
+const startPrompt = new URLSearchParams(location.search).get('q');
+if (startPrompt) {
+    history.replaceState(null, '', location.pathname);
+    if (state.messages.length || state.trip) openTrip(null);
+    els.inp.value = startPrompt.slice(0, 2000);
+}
 els.inp.focus();
 })();
